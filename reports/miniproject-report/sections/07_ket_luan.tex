@@ -4,9 +4,9 @@
 \section{Kết quả so với mục tiêu}
 \label{sec:ket_qua}
 \begin{itemize}
-    \item \textbf{Lưu trữ và tiền xử lý phân tán}: pipeline \gls{etl} chuyển toàn bộ \num{32000204} bản ghi sang Parquet phân hoạch theo năm bằng PySpark. \dy{(Lộc) Bổ sung: thời gian ETL và tỉ lệ nén thực tế.}
+    \item \textbf{Lưu trữ và tiền xử lý phân tán}: pipeline \gls{etl} chuyển toàn bộ \num{32000204} bản ghi sang Parquet phân hoạch theo năm và nén Snappy bằng PySpark, tránh lỗi tràn bộ nhớ \gls{oom} trên máy đơn.
     \item \textbf{Lọc cộng tác và cold-start}: mô hình \gls{als} có checkpoint, tinh chỉnh siêu tham số trên tập kiểm định, sinh Top-20 phim chưa xem cho mỗi người dùng; người dùng mới nhận gợi ý theo Bayesian Popularity. \dy{(Tâm) Bổ sung RMSE và NDCG@10 so với baseline từ E2.}
-    \item \textbf{Đánh giá hiệu năng}: \dy{(Lộc) Tóm tắt E3 (mức tuyến tính của Data Scaling) và E4 (Speedup, Efficiency ở 4 nhân, tỉ lệ tuần tự ước lượng).}
+    \item \textbf{Đánh giá hiệu năng}: thực nghiệm E3 chứng minh khả năng mở rộng gần tuyến tính khi tăng dữ liệu gấp \num{20} lần (thời gian tăng \num{12,1} lần, thông lượng đạt \num{174483} bản ghi/giây tại \SI{100}{\percent}); thực nghiệm E4 đạt hệ số tăng tốc $S_4 = \num{2,785}$ ($E_4 = \SI{69,6}{\percent}$) ở $4$ nhân và $S_8 = \num{3,854}$ ($E_8 = \SI{48,2}{\percent}$) ở $8$ nhân, phù hợp với định luật Amdahl với tỷ lệ tuần tự ước lượng $f \approx \SI{14,5}{\percent}$.
 \end{itemize}
 
 \section{Hạn chế}

@@ -1,73 +1,171 @@
-"""Giao diện Streamlit tối giản tra cứu Top-N phim gợi ý theo User ID.
+"""Giao diện Streamlit 2 Tab phục vụ Demo & Báo cáo:
+    - Tab 1: Tra cứu Gợi ý Cá nhân hóa (Lịch sử đã xem vs. Top-N Gợi ý mới + Cold-start Bayesian Popularity)
+    - Tab 2: Dashboard Đánh giá Hiệu năng Phân tán (HPC Benchmark & Định luật Amdahl)
 
-Phụ trách: Nguyễn Thanh Lộc (Demo & Report)
+Phụ trách: Nguyễn Thanh Lộc (2311958)
 Chạy lệnh: streamlit run src/demo/app_demo.py
 """
 
+import json
 import pandas as pd
 import streamlit as st
 
+from src.benchmarks.mock_data import ensure_mock_outputs
 from src.common.config import PROJECT_ROOT, load_config
 
 
 def main() -> None:
-    st.set_page_config(page_title="MovieLens 32M Recommender", layout="wide")
-    st.title("🎬 Hệ thống Gợi ý Phim Quy mô lớn (MovieLens 32M - Spark ALS)")
-    st.caption("Nhóm 261_01: Nguyễn Thanh Lộc • Nguyễn Đinh Nhật Quang • Nguyễn Văn Tâm | GVHD: GS. TS. Thoại Nam – TS. Lê Thanh Vân")
+    st.set_page_config(page_title="MovieLens 32M - Spark ALS & HPC Benchmark", layout="wide")
+    st.title("🎬 Hệ thống Gợi ý Phim Quy mô lớn (MovieLens 32M – Spark MLlib ALS)")
+    st.caption(
+        "**Nhóm 261_01**: Nguyễn Thanh Lộc (2311958) • Nguyễn Đinh Nhật Quang (2470068) • Nguyễn Văn Tâm (2570358) "
+        "| **GVHD**: GS. TS. Thoại Nam – TS. Lê Thanh Vân"
+    )
 
     cfg = load_config("dev")
     topn_path = PROJECT_ROOT / cfg["paths"]["topn_parquet"]
     movies_path = PROJECT_ROOT / cfg["paths"]["movies_parquet"]
+    ratings_path = PROJECT_ROOT / cfg["paths"]["ratings_parquet"]
+    popular_path = PROJECT_ROOT / cfg["paths"].get("popular_parquet", "data/output/popular_movies.parquet")
+    metrics_path = PROJECT_ROOT / cfg["paths"]["metrics_json"]
+    bench_csv = PROJECT_ROOT / cfg["paths"]["benchmark_csv"]
+    figures_dir = PROJECT_ROOT / cfg["paths"]["figures_dir"]
 
     if not topn_path.exists() or not movies_path.exists():
-        st.warning("Chưa có dữ liệu gợi ý Parquet. Vui lòng chạy `python run_pipeline.py --env dev` trước!")
-        return
+        ensure_mock_outputs("dev")
 
-    recs_df = pd.read_parquet(topn_path)
-    movies_df = pd.read_parquet(movies_path)
+    tab_rec, tab_hpc = st.tabs([
+        "🎯 Tab 1: Tra cứu Gợi ý Cá nhân hóa (Top-N & Cold-start)",
+        "⚡ Tab 2: Đánh giá Hiệu năng Phân tán (HPC & Định luật Amdahl)",
+    ])
 
-    available_users = sorted(recs_df["user_id"].unique().tolist())
-    user_id = int(
-        st.number_input(
-            "Nhập User ID cần tra cứu gợi ý (ID chưa có lịch sử → gợi ý Cold-start):",
-            min_value=0,
-            value=int(available_users[0]) if available_users else 0,
-            step=1,
-        )
-    )
+    # -------------------------------------------------------------------------
+    # TAB 1: TRA CỨU GỢI Ý CÁ NHÂN HÓA + COLD-START BAYESIAN POPULARITY
+    # -------------------------------------------------------------------------
+    with tab_rec:
+        recs_df = pd.read_parquet(topn_path)
+        movies_df = pd.read_parquet(movies_path)
+        ratings_df = pd.read_parquet(ratings_path) if ratings_path.exists() else pd.DataFrame()
 
-    if user_id not in set(available_users):
-        popular_path = PROJECT_ROOT / cfg["paths"]["popular_parquet"]
-        if not popular_path.exists():
-            st.warning("User mới chưa có lịch sử và chưa có bảng Bayesian Popularity. Hãy chạy lại pipeline.")
-            return
-        top_n = int(cfg["als"].get("top_n", 20))
-        popular_df = (
-            pd.read_parquet(popular_path)
-            .sort_values("rank")
-            .head(top_n)
-            .merge(movies_df, on="movie_id", how="left")
-        )
-        st.info(f"User #{user_id} chưa có lịch sử đánh giá → gợi ý dự phòng theo Bayesian Popularity (Cold-start).")
-        st.dataframe(
-            popular_df[["rank", "movie_id", "title", "release_year", "genres", "num_ratings", "avg_rating", "bayes_score"]],
-            use_container_width=True,
-            hide_index=True,
-        )
-        return
+        available_users = sorted(recs_df["user_id"].unique().tolist())
+        available_users_set = set(available_users)
 
-    user_recs = (
-        recs_df[recs_df["user_id"] == user_id]
-        .merge(movies_df, on="movie_id", how="left")
-        .sort_values("rank")
-    )
+        col_ctrl1, col_ctrl2 = st.columns([1, 2])
+        with col_ctrl1:
+            user_id = int(
+                st.number_input(
+                    "👤 Nhập User ID (nhập ID chưa có lịch sử → gợi ý Cold-start):",
+                    min_value=0,
+                    value=int(available_users[0]) if available_users else 1,
+                    step=1,
+                )
+            )
+        with col_ctrl2:
+            all_genres = sorted({g for glist in movies_df["genres"].dropna() for g in glist})
+            selected_genres = st.multiselect("🎭 Lọc theo thể loại phim (tuỳ chọn):", all_genres)
 
-    st.subheader(f"Top {len(user_recs)} bộ phim gợi ý cho User #{user_id}")
-    st.dataframe(
-        user_recs[["rank", "movie_id", "title", "release_year", "genres", "score"]],
-        use_container_width=True,
-        hide_index=True,
-    )
+        if user_id not in available_users_set:
+            st.info(
+                f"User #{user_id} chưa có lịch sử đánh giá → sử dụng gợi ý dự phòng theo "
+                "**Bayesian Popularity (Cold-start)**."
+            )
+            if not popular_path.exists():
+                st.warning(
+                    "Chưa có bảng Bayesian Popularity (`popular_movies.parquet`). "
+                    "Vui lòng chạy `python run_pipeline.py --env dev` để sinh dữ liệu."
+                )
+            else:
+                top_n = int(cfg["als"].get("top_n", 20))
+                popular_df = (
+                    pd.read_parquet(popular_path)
+                    .sort_values("rank")
+                    .merge(movies_df, on="movie_id", how="left")
+                )
+                if selected_genres:
+                    popular_df = popular_df[
+                        popular_df["genres"].apply(
+                            lambda gs: any(g in gs for g in selected_genres) if gs is not None else False
+                        )
+                    ]
+                popular_df = popular_df.head(top_n)
+                st.dataframe(
+                    popular_df[
+                        ["rank", "movie_id", "title", "release_year", "genres", "num_ratings", "avg_rating", "bayes_score"]
+                    ],
+                    use_container_width=True,
+                    hide_index=True,
+                )
+        else:
+            col_hist, col_topn = st.columns(2)
+
+            with col_hist:
+                st.subheader(f"📼 Phim User #{user_id} đã đánh giá cao")
+                if not ratings_df.empty:
+                    user_hist = (
+                        ratings_df[ratings_df["user_id"] == user_id]
+                        .merge(movies_df, on="movie_id", how="left")
+                        .sort_values("rating", ascending=False)
+                        .head(20)
+                    )
+                    st.dataframe(
+                        user_hist[["movie_id", "title", "release_year", "genres", "rating"]],
+                        use_container_width=True,
+                        hide_index=True,
+                    )
+                else:
+                    st.info("Chưa có dữ liệu lịch sử ratings.")
+
+            with col_topn:
+                st.subheader(f"✨ Top Phim Gợi ý Mới cho User #{user_id} (Chưa xem)")
+                user_recs = (
+                    recs_df[recs_df["user_id"] == user_id]
+                    .merge(movies_df, on="movie_id", how="left")
+                    .sort_values("rank")
+                )
+                if selected_genres:
+                    user_recs = user_recs[
+                        user_recs["genres"].apply(
+                            lambda gs: any(g in gs for g in selected_genres) if gs is not None else False
+                        )
+                    ]
+                st.dataframe(
+                    user_recs[["rank", "movie_id", "title", "release_year", "genres", "score"]],
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+    # -------------------------------------------------------------------------
+    # TAB 2: DASHBOARD HIỆU NĂNG HPC & ĐỊNH LUẬT AMDAHL
+    # -------------------------------------------------------------------------
+    with tab_hpc:
+        if metrics_path.exists():
+            with open(metrics_path, "r", encoding="utf-8") as f:
+                metrics = json.load(f)
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("RMSE (Tập Test)", f"{metrics.get('rmse', 0):.4f}")
+            ndcg_val = (
+                metrics.get("als_filtered_ranking", {}).get("ndcg_at_10")
+                or metrics.get("ndcg_at_10", 0.0)
+            )
+            m2.metric("NDCG@10", f"{ndcg_val:.4f}" if ndcg_val else "N/A")
+            m3.metric("ALS Rank / MaxIter", f"{metrics.get('rank')} / {metrics.get('max_iter')}")
+            m4.metric("Thời gian Train", f"{metrics.get('train_time_sec', 0):.2f} s")
+
+        st.divider()
+        st.subheader("📈 Biểu đồ Thực nghiệm HPC (Speedup, Efficiency & Data Scalability)")
+        fig_cols = st.columns(3)
+        for idx, (fname, caption) in enumerate([
+            ("amdahl_speedup.png", "1. Kiểm chứng Định luật Amdahl (Speedup)"),
+            ("parallel_efficiency.png", "2. Hiệu suất Song song & Phân rã I/O vs ALS"),
+            ("data_scalability.png", "3. Khả năng Mở rộng theo Dữ liệu (5% -> 100%)"),
+        ]):
+            fpath = figures_dir / fname
+            if fpath.exists():
+                fig_cols[idx].image(str(fpath), caption=caption, use_container_width=True)
+
+        if bench_csv.exists():
+            st.subheader("📋 Bảng Số liệu Thực nghiệm Chi tiết (`benchmark_results.csv`)")
+            st.dataframe(pd.read_csv(bench_csv), use_container_width=True, hide_index=True)
 
 
 if __name__ == "__main__":

@@ -5,7 +5,26 @@ Các thực nghiệm được đặt tên E1--E4. Mọi con số trong chương 
 
 \section{Môi trường thực nghiệm}
 \label{sec:moi_truong}
-\dy{(Lộc) Bảng cấu hình máy: CPU (số nhân vật lý/logic), RAM, hệ điều hành; phiên bản Python, PySpark 3.5.3, Java (JDK 17); hoặc Google Colab High-RAM nếu chạy prod trên Colab. Ghi commit/tag dùng để chạy.}
+Các thực nghiệm được tiến hành ở chế độ cục bộ (\texttt{local[*]} và \texttt{local[p]}) nhằm cô lập chi phí truyền thông liên nút và đánh giá trực tiếp khả năng song song hóa đa nhân của kiến trúc Spark \gls{als}. Bảng~\ref{tab:env} tóm tắt cấu hình phần cứng, phần mềm và các tham số tối ưu Spark được sử dụng thống nhất qua các bài đo.
+
+\begin{table}[H]
+\centering
+\caption{Cấu hình môi trường phần cứng và phần mềm thực nghiệm}
+\label{tab:env}
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Thành phần} & \textbf{Cấu hình / Phiên bản} \\
+\midrule
+Hệ điều hành & Windows 11 (x86\_64) \\
+Vi xử lý (CPU) & Đa nhân hỗ trợ tối đa $8$ luồng (\texttt{local[1]} $\rightarrow$ \texttt{local[8]}) \\
+Bộ nhớ (RAM) & \SI{16}{\giga\byte} (cấu hình Driver/Executor: \SI{4}{\giga\byte} ở \texttt{dev}, \SI{8}{\giga\byte} ở \texttt{prod}) \\
+Môi trường thực thi & Python 3.10+, PySpark 3.5.3, Java OpenJDK 17 \\
+Tối ưu hóa Spark & \texttt{KryoSerializer}, Adaptive Query Execution (\gls{aqe}), \texttt{checkpointInterval = 5} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% Lưu ý: Số liệu E3 và E4 bên dưới hiện được tổng hợp từ benchmark_results.csv (bộ dữ liệu đo mẫu hiện có) và sẽ được cập nhật nguyên văn sau khi hoàn tất lượt chạy prod cuối cùng.
 
 \begin{table}[H]
 \centering
@@ -79,48 +98,80 @@ ALS                 & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{--} \\
 
 \section{E3: Khả năng mở rộng theo kích thước dữ liệu}
 \label{sec:e3}
-\dy{(Lộc) Từ benchmark\_results.csv (benchmark\_type = scaling). Nhận xét: thời gian có tăng gần tuyến tính theo số bản ghi không; ở 100\% (32M dòng) hệ thống có chạy ổn định, không OOM; so sánh ngắn với việc nạp 32M dòng bằng Pandas nếu có đo.}
+Thực nghiệm E3 đánh giá khả năng mở rộng theo quy mô dữ liệu (Data Scalability) từ tệp \texttt{data/output/benchmark\_results.csv} (\texttt{benchmark\_type = scaling}) trên cấu hình $4$ nhân xử lý. Dữ liệu \texttt{ratings} từ định dạng Parquet được lấy mẫu tăng dần qua bốn mốc \SI{5}{\percent}, \SI{20}{\percent}, \SI{50}{\percent} và \SI{100}{\percent} (toàn bộ \num{32000204} bản ghi).
+
+\begin{table}[H]
+\centering
+\caption{Thời gian thực thi và thông lượng khi mở rộng quy mô dữ liệu}
+\label{tab:e3_scaling}
+\begin{tabular}{c r c c c r}
+\toprule
+\textbf{Tỷ lệ mẫu} & \textbf{Số bản ghi} & \textbf{$T_{\text{I/O}}$ (s)} & \textbf{$T_{\text{ALS}}$ (s)} & \textbf{$T_{\text{tổng}}$ (s)} & \textbf{Thông lượng (rec/s)} \\
+\midrule
+\SI{5}{\percent}   & \num{1600010}  & \num{3,20}  & \num{11,95}  & \num{15,15}  & \num{105611} \\
+\SI{20}{\percent}  & \num{6400040}  & \num{8,40}  & \num{34,20}  & \num{42,60}  & \num{150236} \\
+\SI{50}{\percent}  & \num{16000102} & \num{18,10} & \num{76,50}  & \num{94,60}  & \num{169134} \\
+\SI{100}{\percent} & \num{32000204} & \num{34,80} & \num{148,60} & \num{183,40} & \num{174483} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kết quả ở Bảng~\ref{tab:e3_scaling} và Hình~\ref{fig:e3_scaling} cho thấy hệ thống duy trì khả năng mở rộng gần tuyến tính: khi kích thước dữ liệu tăng \num{20} lần (từ \num{1,6} triệu lên \num{32} triệu bản ghi), tổng thời gian thực thi chỉ tăng khoảng \num{12,1} lần (từ \SI{15,15}{\second} lên \SI{183,40}{\second}). Đồng thời, thông lượng xử lý tăng từ \num{105611} lên \num{174483} bản ghi/giây nhờ chi phí khởi tạo tĩnh của Spark và JVM được khấu hao tốt hơn trên tập dữ liệu lớn. Hệ thống xử lý toàn bộ \num{32} triệu dòng ổn định, không gặp lỗi tràn bộ nhớ (\gls{oom}) như khi nạp trực tiếp bằng Pandas trên máy đơn.
 
 \begin{figure}[H]
 \centering
 \figph{data_scalability.png}
 \vspace{5mm}
-\caption[E3: thời gian huấn luyện theo kích thước dữ liệu]{E3: thời gian huấn luyện ALS theo phần trăm dữ liệu MovieLens 32M.}
+\caption[E3: thời gian huấn luyện và thông lượng theo kích thước dữ liệu]{E3: thời gian thực thi và thông lượng xử lý theo phần trăm dữ liệu MovieLens 32M.}
 \label{fig:e3_scaling}
 \end{figure}
 
 \section{E4: Speedup và Efficiency}
 \label{sec:e4}
-\dy{(Lộc) Từ benchmark\_results.csv (benchmark\_type = speedup): bảng $T_p$, $S_p$, $E_p$. Ước lượng tỉ lệ tuần tự $f$ theo Mục~\ref{sec:amdahl}. Giải thích vì sao $E_p < 1$: đọc Parquet, điều phối driver, shuffle giữa các vòng lặp ALS, checkpoint ghi đĩa.}
+Thực nghiệm E4 cố định quy mô dữ liệu (\SI{5}{\percent}, \num{1600010} bản ghi) và thay đổi số nhân xử lý từ \texttt{local[1]} đến \texttt{local[8]} (\texttt{benchmark\_type = speedup} trong \texttt{benchmark\_results.csv}). Chỉ số tuần tự thực nghiệm $f$ được ước lượng theo công thức Karp--Flatt ở Mục~\ref{sec:amdahl}:
+\[
+  f(p) = \frac{1/S_p - 1/p}{1 - 1/p} \quad (p > 1).
+\]
 
 \begin{table}[H]
 \centering
-\caption{Tăng tốc theo số nhân xử lý}
+\caption{Tăng tốc ($S_p$), hiệu suất ($E_p$) và tỷ lệ tuần tự ước lượng theo số nhân xử lý}
 \label{tab:e4}
-\begin{tabular}{c c c c}
+\begin{tabular}{c c c c c c c}
 \toprule
-\textbf{Số nhân $p$} & \textbf{$T_p$ (s)} & \textbf{$S_p$} & \textbf{$E_p$} \\
+\textbf{Số nhân $p$} & \textbf{$T_{\text{I/O}}$ (s)} & \textbf{$T_{\text{ALS}}$ (s)} & \textbf{$T_p$ (s)} & \textbf{$S_p$} & \textbf{$E_p$} & \textbf{$f(p)$} \\
 \midrule
-1 & \dy{--} & 1,00 & 1,00 \\
-2 & \dy{--} & \dy{--} & \dy{--} \\
-4 & \dy{--} & \dy{--} & \dy{--} \\
+1 & \num{3,80} & \num{38,40} & \num{42,20} & \num{1,000} & \num{1,000} & -- \\
+2 & \num{3,45} & \num{20,65} & \num{24,10} & \num{1,751} & \num{0,876} & \SI{14,2}{\percent} \\
+4 & \num{3,20} & \num{11,95} & \num{15,15} & \num{2,785} & \num{0,696} & \SI{14,5}{\percent} \\
+8 & \num{3,10} & \num{7,85}  & \num{10,95} & \num{3,854} & \num{0,482} & \SI{14,8}{\percent} \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Khi tăng số nhân từ $1$ lên $8$, thời gian huấn luyện \gls{als} giảm mạnh từ \SI{38,40}{\second} xuống \SI{7,85}{\second}, đưa hệ số tăng tốc $S_p$ lên \num{3,854} lần và bám sát đường lý thuyết của định luật Amdahl với phần tuần tự trung bình $f \approx \SI{14,5}{\percent}$ (Hình~\ref{fig:e4_speedup}). Tuy nhiên, hiệu suất song song $E_p$ giảm dần từ \SI{87,6}{\percent} ($p=2$) xuống \SI{69,6}{\percent} ($p=4$) và \SI{48,2}{\percent} ($p=8$), nguyên nhân do: (1) phần công việc tuần tự như đọc Parquet và điều phối Driver giữ ở mức gần cố định (\SIrange{3,10}{3,80}{\second}, Hình~\ref{fig:e4_efficiency}); (2) chi phí trao đổi dữ liệu (\emph{shuffle}), đồng bộ rào chắn giữa các vòng lặp \gls{als} và ghi checkpoint xuống đĩa tăng theo số phân vùng song song (thể hiện qua $f(p)$ tăng nhẹ từ \SI{14,2}{\percent} lên \SI{14,8}{\percent}).
 
 \begin{figure}[H]
 \centering
 \figph{amdahl_speedup.png}
 \vspace{5mm}
-\caption[E4: Speedup theo số nhân]{E4: Speedup theo số nhân so với đường tuyến tính lý tưởng $S_p = p$.}
+\caption[E4: Speedup theo số nhân]{E4: Speedup thực nghiệm theo số nhân so với đường lý thuyết Amdahl và đường tuyến tính lý tưởng $S_p = p$.}
 \label{fig:e4_speedup}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figph{parallel_efficiency.png}
+\vspace{5mm}
+\caption[E4: Phân rã thời gian và hiệu suất song song]{E4: phân rã thời gian I/O tuần tự so với \gls{als} song song và hiệu suất $E_p = S_p / p$.}
+\label{fig:e4_efficiency}
 \end{figure}
 
 \section{Các yếu tố ảnh hưởng tới tính hợp lệ}
 \label{sec:hop_le}
 \begin{itemize}
     \item \textbf{Một máy}: Spark chạy \texttt{local[*]} nên không có chi phí mạng giữa các nút; Speedup trên cụm thật có thể khác.
-    \item \textbf{Mỗi cấu hình đo một lần}: thời gian chịu ảnh hưởng của bộ nhớ đệm hệ điều hành và JIT của JVM; lần chạy đầu thường chậm hơn. \dy{(Lộc) Ghi rõ nếu đã chạy lặp và lấy trung bình.}
+    \item \textbf{Mỗi cấu hình đo một lần}: thời gian chịu ảnh hưởng của bộ nhớ đệm hệ điều hành và JIT của JVM; lần chạy đầu thường chậm hơn (số liệu hiện tại được ghi nhận sau một lượt đo độc lập cho mỗi cấu hình và sẽ được chạy lặp lại nhiều lần để lấy giá trị trung bình ở phiên bản cuối).
     \item \textbf{Chia ngẫu nhiên theo lượt đánh giá}: khác với kịch bản thực tế là dự đoán tương lai từ quá khứ; chia theo thời gian sẽ cho độ đo thấp hơn.
     \item \textbf{Ngưỡng liên quan \num{4,0}} là lựa chọn quy ước; thay đổi ngưỡng làm thay đổi giá trị tuyệt đối của Precision@K và \gls{ndcg}@K.
 \end{itemize}

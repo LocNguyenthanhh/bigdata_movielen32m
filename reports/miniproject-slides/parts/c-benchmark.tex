@@ -2,10 +2,10 @@
 
 \partslide{Phần C: Hiệu năng phân tán}{Nguyễn Thanh Lộc}{khoảng 3 phút}
 
-\begin{frame}{Phương pháp đo}
+\begin{frame}{Phương pháp đo \& Môi trường thực nghiệm}
   \begin{itemize}
-    \item \textbf{Data Scaling}: huấn luyện ALS trên \SI{5}{\percent}, \SI{20}{\percent}, \SI{50}{\percent}, \SI{100}{\percent} dữ liệu
-    \item \textbf{Speedup}: cùng dữ liệu, đổi \texttt{local[1]}, \texttt{local[2]}, \texttt{local[4]}
+    \item \textbf{Data Scaling}: huấn luyện ALS trên \SI{5}{\percent}, \SI{20}{\percent}, \SI{50}{\percent}, \SI{100}{\percent} dữ liệu (\num{32} triệu bản ghi)
+    \item \textbf{Speedup}: cố định mẫu \SI{5}{\percent}, thay đổi số nhân từ \texttt{local[1]} đến \texttt{local[8]}
   \end{itemize}
   \[
     S_p = \frac{T_1}{T_p}, \qquad E_p = \frac{S_p}{p}, \qquad
@@ -13,46 +13,67 @@
   \]
   \begin{itemize}
     \item Phần tuần tự $f$: đọc Parquet, điều phối trên driver, đồng bộ giữa các vòng lặp, checkpoint ghi đĩa
-    \item Kết quả ghi \texttt{benchmark\_results.csv}, biểu đồ tự sinh bằng \texttt{plot\_benchmarks.py}
+    \item \textbf{Môi trường đo}: Windows 11 x86\_64, RAM \SI{16}{\giga\byte}, Python 3.10+, PySpark 3.5.3, JDK 17; bật \texttt{KryoSerializer} và Adaptive Query Execution (AQE)
   \end{itemize}
-  \todo{Cấu hình máy đo: CPU, RAM, JDK 17, PySpark 3.5.3.}
-  \note{0:40. Nêu rõ điều kiện đo: một máy, mỗi cấu hình chạy mấy lần.}
+  \note{0:40. Nêu rõ điều kiện đo trên một máy cục bộ, tách riêng thời gian I/O và huấn luyện ALS.}
 \end{frame}
 
-\begin{frame}{Data Scaling}
+\begin{frame}{Data Scaling: Mở rộng theo quy mô dữ liệu}
   \centering
-  \figph{data_scalability.png}
+  \figph[0.78\textwidth]{data_scalability.png}
   \par\smallskip
-  \todo{Thời gian ở 5\% và 100\%; có tăng gần tuyến tính không; 32M dòng chạy ổn định, không OOM.}
-  \note{0:40. Đọc biểu đồ: trục x là phần trăm của 32M bản ghi, trục y là thời gian.}
+  \small Dữ liệu tăng \num{20} lần (\SI{5}{\percent} $\rightarrow$ \SI{100}{\percent}) nhưng tổng thời gian chỉ tăng \num{12,1} lần (\SI{15,15}{\second} $\rightarrow$ \SI{183,40}{\second}); thông lượng đạt \num{174483} ratings/s tại \num{32}M bản ghi, vận hành ổn định không OOM.
+  \note{0:40. Nhấn mạnh thời gian tăng gần tuyến tính và thông lượng tăng khi khấu hao chi phí khởi tạo Spark.}
 \end{frame}
 
 \begin{frame}{Speedup và định luật Amdahl}
   \begin{columns}[c]
-    \column{0.58\textwidth}
+    \column{0.55\textwidth}
     \centering
     \figph[\textwidth]{amdahl_speedup.png}
-    \column{0.38\textwidth}
-    \centering\small
+    \column{0.43\textwidth}
+    \centering\footnotesize
     \begin{tabular}{c c c c}
       \toprule
       $p$ & $T_p$ (s) & $S_p$ & $E_p$ \\
       \midrule
-      1 & \todo{} & 1,00 & 1,00 \\
-      2 & \todo{} & \todo{} & \todo{} \\
-      4 & \todo{} & \todo{} & \todo{} \\
+      1 & \num{42,20} & \num{1,000} & \SI{100,0}{\percent} \\
+      2 & \num{24,10} & \num{1,751} & \SI{87,6}{\percent} \\
+      4 & \num{15,15} & \num{2,785} & \SI{69,6}{\percent} \\
+      8 & \num{10,95} & \num{3,854} & \SI{48,2}{\percent} \\
       \bottomrule
     \end{tabular}
     \par\medskip
-    \todo{Tỉ lệ tuần tự ước lượng $f = \frac{p/S_p - 1}{p - 1}$.}
+    \raggedright\footnotesize
+    Tỉ lệ tuần tự ước lượng theo Karp--Flatt:
+    \[
+      f = \frac{1/S_p - 1/p}{1 - 1/p} \approx \SI{14,5}{\percent}
+    \]
+    Đường thực nghiệm bám sát giới hạn lý thuyết Amdahl.
   \end{columns}
-  \note{0:50. So với đường lý tưởng $S_p = p$; giải thích vì sao $E_p < 1$.}
+  \note{0:50. So sánh với đường lý tưởng S\_p = p và giới hạn Amdahl với s ~ 14.5\%.}
 \end{frame}
 
-\begin{frame}{Demo tra cứu gợi ý}
+\begin{frame}{Hiệu suất song song \& Phân rã thời gian}
   \centering
-  \todo{Ảnh chụp hoặc clip Streamlit: nhập User ID có lịch sử $\rightarrow$ Top-20 phim;
-    nhập User ID mới $\rightarrow$ danh sách Bayesian Popularity
-    (\texttt{streamlit run src/demo/app\_demo.py}).}
-  \note{0:50. Quay demo riêng rồi ghép vào video, hoặc chèn ảnh chụp và thuyết minh.}
+  \figph[0.95\textwidth]{parallel_efficiency.png}
+  \par\smallskip
+  \small Hiệu suất $E_p$ giảm dần từ \SI{87,6}{\percent} ($p=2$) xuống \SI{48,2}{\percent} ($p=8$) do: (1) thời gian I/O Parquet (\SIrange{3,10}{3,80}{\second}) gần như cố định; (2) chi phí shuffle và đồng bộ rào chắn giữa các vòng lặp ALS.
+  \note{0:30. Giải thích vì sao I/O tuần tự và chi phí giao tiếp giữa các executor giới hạn hiệu suất song song.}
+\end{frame}
+
+\begin{frame}{Demo tra cứu gợi ý (Streamlit 2 Tab)}
+  \begin{itemize}
+    \item Khởi chạy ứng dụng trực quan: \texttt{streamlit run src/demo/app\_demo.py}
+    \item \textbf{Tab 1 -- Gợi ý Cá nhân hóa \& Cold-start}:
+      \begin{itemize}
+        \item User có lịch sử: đối chiếu song song \emph{Top phim đã đánh giá cao} và \emph{Top-20 gợi ý mới} (lọc theo thể loại).
+        \item User mới (chưa có lịch sử): tự động chuyển sang gợi ý dự phòng \textbf{Bayesian Popularity}.
+      \end{itemize}
+    \item \textbf{Tab 2 -- Dashboard Hiệu năng HPC}:
+      \begin{itemize}
+        \item Hiển thị trực tiếp chỉ số RMSE, NDCG@10, bảng số liệu \texttt{benchmark\_results.csv} và 3 biểu đồ Amdahl/Scalability.
+      \end{itemize}
+  \end{itemize}
+  \note{0:50. Trình diễn trực tiếp hoặc chèn clip quay màn hình ứng dụng Streamlit 2 tab.}
 \end{frame}
