@@ -20,6 +20,8 @@ paths:
   als_model: "data/output/als_model"
   tuning_csv: "data/output/tuning_results.csv"
   metrics_json: "data/output/metrics.json"
+  etl_stats_json: "data/output/etl_stats.json"
+  io_benchmark_json: "data/output/io_benchmark.json"
   benchmark_csv: "data/output/benchmark_results.csv"
   checkpoint_dir: "data/checkpoints"
   figures_dir: "reports/figures"
@@ -61,6 +63,12 @@ evaluation:
   k_values: [10, 20]
   train_ratio: 0.8
   test_ratio: 0.2
+  # Chiến lược chia train/test: "random" (so sánh chuẩn tài liệu) hoặc "temporal" (chống rò rỉ tương lai)
+  split_strategy: "random"
+  # Cắt ngưỡng dự đoán RMSE về miền hợp lệ [0.5, 5.0]
+  clip_predictions: true
+  rating_min: 0.5
+  rating_max: 5.0
   # Phim được coi là "liên quan" khi user chấm >= ngưỡng này trong tập test
   relevance_threshold: 4.0
   # Số ứng viên lấy dư (ngoài K) trước khi loại phim đã xem
@@ -69,3 +77,10 @@ evaluation:
   filtered_candidates: 1000
   # Số user (lấy mẫu cố định theo seed) dùng tính Precision@K / NDCG@K; 0 = tất cả
   ranking_user_sample: 20000
+
+benchmark:
+  warmup_runs: 1
+  repeats: 3
+  cores_list: [1, 2, 4]
+  scaling_fractions: [0.05, 0.20, 0.50, 1.00]
+  deterministic_hash_buckets: 10000

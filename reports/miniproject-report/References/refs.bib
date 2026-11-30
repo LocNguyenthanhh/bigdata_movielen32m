@@ -17,6 +17,16 @@
   urldate = {2026-11-25}
 }
 
+@book{leskovec2020mmds,
+  author    = {Leskovec, Jure and Rajaraman, Anand and Ullman, Jeffrey David},
+  title     = {Mining of Massive Datasets},
+  edition   = {3},
+  publisher = {Cambridge University Press},
+  year      = {2020},
+  isbn      = {978-1108476348},
+  doi       = {10.1017/9781108684163}
+}
+
 @article{koren2009matrix,
   author  = {Koren, Yehuda and Bell, Robert and Volinsky, Chris},
   title   = {Matrix Factorization Techniques for Recommender Systems},
@@ -40,12 +50,49 @@
   doi       = {10.1007/978-3-540-68880-8_32}
 }
 
+@inproceedings{hu2008implicit,
+  author    = {Hu, Yifan and Koren, Yehuda and Volinsky, Chris},
+  title     = {Collaborative Filtering for Implicit Feedback Datasets},
+  booktitle = {2008 Eighth IEEE International Conference on Data Mining (ICDM)},
+  pages     = {263--272},
+  year      = {2008},
+  doi       = {10.1109/ICDM.2008.22}
+}
+
+@inproceedings{winlaw2015als,
+  author    = {Winlaw, Manda and Hynes, Michael B. and Caterini, Anthony L. and De Sterck, Hans},
+  title     = {Algorithmic Acceleration of Parallel ALS for Collaborative Filtering: Speeding up Distributed Big Data Recommendation in Spark},
+  booktitle = {2015 IEEE 21st International Conference on Parallel and Distributed Systems (ICPADS)},
+  pages     = {682--691},
+  year      = {2015},
+  doi       = {10.1109/ICPADS.2015.91}
+}
+
 @inproceedings{zaharia2012rdd,
   author    = {Zaharia, Matei and Chowdhury, Mosharaf and Das, Tathagata and Dave, Ankur and Ma, Justin and McCauley, Murphy and Franklin, Michael J. and Shenker, Scott and Stoica, Ion},
   title     = {Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing},
   booktitle = {9th USENIX Symposium on Networked Systems Design and Implementation (NSDI)},
   pages     = {15--28},
   year      = {2012}
+}
+
+@article{zaharia2016spark,
+  author  = {Zaharia, Matei and Xin, Reynold S. and Wendell, Patrick and Das, Tathagata and Armbrust, Michael and Dave, Ankur and Meng, Xiangrui and Rosen, Josh and Venkataraman, Shivaram and Franklin, Michael J. and Ghodsi, Ali and Gonzalez, Joseph and Shenker, Scott and Stoica, Ion},
+  title   = {Apache Spark: A Unified Engine for Big Data Processing},
+  journal = {Communications of the ACM},
+  volume  = {59},
+  number  = {11},
+  pages   = {56--65},
+  year    = {2016},
+  doi     = {10.1145/2934664}
+}
+
+@book{chambers2018spark,
+  author    = {Chambers, Bill and Zaharia, Matei},
+  title     = {Spark: The Definitive Guide: Big Data Processing Made Simple},
+  publisher = {O'Reilly Media},
+  year      = {2018},
+  isbn      = {978-1491912218}
 }
 
 @article{meng2016mllib,
@@ -83,6 +130,28 @@
   doi       = {10.1145/1465482.1465560}
 }
 
+@article{gustafson1988,
+  author  = {Gustafson, John L.},
+  title   = {Reevaluating Amdahl's Law},
+  journal = {Communications of the ACM},
+  volume  = {31},
+  number  = {5},
+  pages   = {532--533},
+  year    = {1988},
+  doi     = {10.1145/42411.42415}
+}
+
+@article{karp1990flatt,
+  author  = {Karp, Alan H. and Flatt, Horace P.},
+  title   = {Measuring Parallel Processor Performance},
+  journal = {Communications of the ACM},
+  volume  = {33},
+  number  = {5},
+  pages   = {539--543},
+  year    = {1990},
+  doi     = {10.1145/78607.78614}
+}
+
 @article{jarvelin2002ndcg,
   author  = {J{\"a}rvelin, Kalervo and Kek{\"a}l{\"a}inen, Jaana},
   title   = {Cumulated Gain-Based Evaluation of IR Techniques},
@@ -92,6 +161,51 @@
   pages   = {422--446},
   year    = {2002},
   doi     = {10.1145/582415.582418}
+}
+
+@inproceedings{cremonesi2010topn,
+  author    = {Cremonesi, Paolo and Koren, Yehuda and Turrin, Roberto},
+  title     = {Performance of Recommender Algorithms on Top-N Recommendation Tasks},
+  booktitle = {Proceedings of the 4th ACM Conference on Recommender Systems (RecSys)},
+  pages     = {39--46},
+  year      = {2010},
+  doi       = {10.1145/1864708.1864721}
+}
+
+@inproceedings{graham2019recommenders,
+  author    = {Graham, Scott and Min, Jun-Ki and Wu, Tao},
+  title     = {Microsoft Recommenders: Tools to Accelerate Developing Recommender Systems},
+  booktitle = {Proceedings of the 13th ACM Conference on Recommender Systems (RecSys)},
+  pages     = {542--543},
+  year      = {2019},
+  doi       = {10.1145/3298689.3346967}
+}
+
+@inproceedings{ekstrand2020lenskit,
+  author    = {Ekstrand, Michael D.},
+  title     = {LensKit for Python: Next-Generation Software for Recommender Systems Experiments},
+  booktitle = {Proceedings of the 29th ACM International Conference on Information and Knowledge Management (CIKM)},
+  pages     = {2999--3006},
+  year      = {2020},
+  doi       = {10.1145/3340531.3412778}
+}
+
+@inproceedings{dacrema2019progress,
+  author    = {Ferrari Dacrema, Maurizio and Cremonesi, Paolo and Jannach, Dietmar},
+  title     = {Are We Really Making Much Progress? A Worrying Analysis of Recent Neural Recommendation Approaches},
+  booktitle = {Proceedings of the 13th ACM Conference on Recommender Systems (RecSys)},
+  pages     = {101--109},
+  year      = {2019},
+  doi       = {10.1145/3298689.3347058}
+}
+
+@inproceedings{krichene2020sampled,
+  author    = {Krichene, Walid and Rendle, Steffen},
+  title     = {On Sampled Metrics for Item Recommendation},
+  booktitle = {Proceedings of the 26th ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining (KDD)},
+  pages     = {1748--1757},
+  year      = {2020},
+  doi       = {10.1145/3394486.3403226}
 }
 
 @inproceedings{schein2002coldstart,

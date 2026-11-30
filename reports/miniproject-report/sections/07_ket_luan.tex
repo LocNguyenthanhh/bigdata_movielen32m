@@ -4,25 +4,25 @@
 \section{Kết quả so với mục tiêu}
 \label{sec:ket_qua}
 \begin{itemize}
-    \item \textbf{Lưu trữ và tiền xử lý phân tán}: pipeline \gls{etl} chuyển toàn bộ \num{32000204} bản ghi sang Parquet phân hoạch theo năm và nén Snappy bằng PySpark, tránh lỗi tràn bộ nhớ \gls{oom} trên máy đơn.
-    \item \textbf{Lọc cộng tác và cold-start}: mô hình \gls{als} có checkpoint, tinh chỉnh siêu tham số trên tập kiểm định, sinh Top-20 phim chưa xem cho mỗi người dùng; người dùng mới nhận gợi ý theo Bayesian Popularity. \dy{(Tâm) Bổ sung RMSE và NDCG@10 so với baseline từ E2.}
-    \item \textbf{Đánh giá hiệu năng}: thực nghiệm E3 chứng minh khả năng mở rộng gần tuyến tính khi tăng dữ liệu gấp \num{20} lần (thời gian tăng \num{12,1} lần, thông lượng đạt \num{174483} bản ghi/giây tại \SI{100}{\percent}); thực nghiệm E4 đạt hệ số tăng tốc $S_4 = \num{2,785}$ ($E_4 = \SI{69,6}{\percent}$) ở $4$ nhân và $S_8 = \num{3,854}$ ($E_8 = \SI{48,2}{\percent}$) ở $8$ nhân, phù hợp với định luật Amdahl với tỷ lệ tuần tự ước lượng $f \approx \SI{14,5}{\percent}$.
+    \item \textbf{Lưu trữ và tiền xử lý phân tán}: pipeline \gls{etl} chuyển toàn bộ \num{32000204} bản ghi sang Data Lake Parquet phân hoạch theo năm và nén \texttt{snappy} bằng PySpark với lược đồ tường minh, tích hợp làm sạch/khử trùng lặp, tách năm phát hành an toàn và giảm phân mảnh tệp nhỏ. \dy{(Quang/Lộc) Bổ sung thời gian ETL, tỷ lệ nén thực tế từ \texttt{etl\_stats.json} và kết quả E0 từ \texttt{io\_benchmark.json}.}
+    \item \textbf{Lọc cộng tác và cold-start}: mô hình \gls{als} có checkpoint cắt đồ thị \gls{rdd}, tinh chỉnh siêu tham số trên tập kiểm định, sinh Top-20 phim chưa xem cho mỗi người dùng (kèm bộ lọc phim đủ lượt đánh giá và cơ chế bù thiếu cho \emph{heavy-user}); người dùng mới nhận gợi ý dự phòng theo Bayesian Popularity. \dy{(Tâm) Bổ sung RMSE (thô \& cắt ngưỡng) và NDCG@10 so với baseline từ E2.}
+    \item \textbf{Đánh giá hiệu năng}: thiết lập giao thức đo \gls{hpc} tái lập (cô lập \texttt{SparkSession}, lấy mẫu băm tất định, \emph{warm-up} và đo lặp Mean $\pm$ Std) cho Data Scalability (E3) và Speedup/Karp--Flatt (E4). \dy{(Lộc) Điền số liệu tóm tắt E3 (mức tuyến tính, thông lượng tại \SI{100}{\percent}) và E4 ($S_4$, $E_4$, tỷ lệ tuần tự ước lượng $e(p)$) sau khi chạy \texttt{prod}.}
 \end{itemize}
 
 \section{Hạn chế}
 \label{sec:han_che}
 \begin{itemize}
-    \item Thực nghiệm chạy trên một máy ở chế độ \texttt{local}, chưa đo trên cụm nhiều nút.
-    \item Mô hình chỉ dùng điểm đánh giá tường minh; chưa khai thác \texttt{tags.csv}, thể loại hay thời gian.
-    \item Gợi ý được tính theo lô; người dùng mới chỉ nhận danh sách phổ biến chung, chưa cá nhân hóa theo vài lượt đánh giá đầu tiên.
-    \item Tập kiểm thử chia ngẫu nhiên thay vì theo thời gian.
+    \item Thực nghiệm chạy trên một máy ở chế độ \texttt{local[p]}, chưa đo trên cụm nhiều nút có chi phí truyền thông qua mạng.
+    \item Mô hình hiện tại chỉ dùng điểm đánh giá tường minh trong $[0{,}5;\,5{,}0]$; chưa khai thác \texttt{tags.csv}, \texttt{links.csv} hoặc mô hình phản hồi ngầm.
+    \item Gợi ý được tính theo lô (\emph{batch}); người dùng mới chỉ nhận danh sách phổ biến chung, chưa cá nhân hóa tức thời theo vài tương tác đầu tiên.
+    \item Mặc định chia tập kiểm thử ngẫu nhiên để đối chiếu với tài liệu chuẩn (dù pipeline đã hỗ trợ tùy chọn \texttt{--split-strategy temporal}).
 \end{itemize}
 
 \section{Hướng phát triển}
 \label{sec:huong_phat_trien}
 \begin{itemize}
-    \item Chạy trên cụm Spark nhiều máy (Spark Standalone, YARN hoặc Databricks) để đo Speedup có chi phí mạng.
-    \item Dùng ALS phản hồi ngầm (\texttt{implicitPrefs}) hoặc kết hợp thể loại, thẻ để xây dựng mô hình lai.
-    \item Gợi ý cho người dùng mới theo cụm phim họ chọn (dựa trên kết quả K-Means), hoặc fold-in vector người dùng từ vài lượt đánh giá đầu tiên.
-    \item Chia tập kiểm thử theo thời gian và đánh giá thêm độ đa dạng, độ phủ danh mục của gợi ý.
+    \item Triển khai trên cụm Spark nhiều máy (Spark Standalone, YARN hoặc Databricks) để kiểm chứng chi phí shuffle qua mạng và mở rộng theo định luật Gustafson.
+    \item Kết hợp \gls{als} phản hồi ngầm (\texttt{implicitPrefs}) hoặc mô hình lai khai thác \texttt{tags.csv} và thể loại phim.
+    \item Cá nhân hóa nhanh cho người dùng mới bằng phép chiếu vector (\emph{fold-in}) hoặc gợi ý theo cụm phim từ K-Means.
+    \item Mở rộng đánh giá theo hướng phân chia thời gian (\emph{temporal split}) kết hợp độ đa dạng (\emph{diversity}) và độ phủ danh mục (\emph{catalog coverage}).
 \end{itemize}

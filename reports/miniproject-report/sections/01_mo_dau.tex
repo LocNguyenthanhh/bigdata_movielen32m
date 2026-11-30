@@ -16,9 +16,24 @@ Bài tập lớn thuộc chủ đề \emph{Topic 14 -- Recommender Systems \& HP
     \item \textbf{Đánh giá chất lượng và hiệu năng}: đo \gls{rmse}, Precision@K, \gls{ndcg}@K; khảo sát thời gian chạy khi tăng dữ liệu (\SI{5}{\percent}, \SI{20}{\percent}, \SI{50}{\percent}, \SI{100}{\percent}) và khi tăng số nhân (1, 2, 4), từ đó kiểm chứng định luật Amdahl~\cite{amdahl1967}.
 \end{enumerate}
 
-\section{Phạm vi}
+\section{Phạm vi và ranh giới nghiên cứu}
 \label{sec:pham_vi}
-Hệ thống chạy Spark ở chế độ cục bộ (\texttt{local[*]}) trên một máy tính cá nhân hoặc Google Colab, không dựng cụm Docker hay Kubernetes. Dữ liệu dùng là \texttt{ratings.csv} và \texttt{movies.csv} của MovieLens 32M; \texttt{tags.csv} và \texttt{links.csv} không được dùng để huấn luyện. Hệ thống gợi ý theo lô (batch): mô hình được huấn luyện lại khi chạy pipeline, kết quả Top-N lưu ra Parquet và được tra cứu qua một giao diện Streamlit tối giản. Đề tài không xây dựng API phục vụ trực tuyến, không xử lý luồng sự kiện thời gian thực.
+Để đảm bảo tính khả thi về hạ tầng và tập trung vào tính toán phân tán cũng như đánh giá hiệu năng \gls{hpc}, đề tài xác định rõ ranh giới phạm vi như Bảng~\ref{tab:scope}.
+
+\begin{table}[H]
+\centering
+\caption{Ranh giới phạm vi nghiên cứu và các vấn đề phái sinh được xử lý}
+\label{tab:scope}
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Khía cạnh} & \textbf{Quy ước / Giới hạn của đề tài} \\
+\midrule
+\textbf{Trong phạm vi} & Chạy Spark phân tán ở chế độ \texttt{local[*]} và \texttt{local[p]} trên một nút tính toán (máy cá nhân hoặc Colab High-RAM); xử lý \texttt{ratings.csv} và \texttt{movies.csv} (MovieLens 32M); pipeline theo lô (\emph{batch}): ETL Parquet $\rightarrow$ Spark \gls{als} $\rightarrow$ Top-N \& Bayesian Popularity $\rightarrow$ Benchmarking (E0--E4) \& giao diện Streamlit. \\
+\textbf{Ngoài phạm vi} & Không dựng cụm đa máy thực (Docker/Kubernetes/YARN) nên không đo chi phí mạng liên nút; không sử dụng \texttt{tags.csv} hay \texttt{links.csv} để huấn luyện mô hình lai; không xây dựng dịch vụ REST API trực tuyến hay xử lý luồng thời gian thực (Kafka/Spark Streaming). \\
+\textbf{Vấn đề phái sinh đã xử lý} & (1) \emph{ETL}: Tránh \emph{Small File Problem} bằng \texttt{coalesce}/\texttt{repartition}, cố định múi giờ UTC, làm sạch và khử trùng lặp, trích xuất năm bằng biểu thức neo cuối tiêu đề. (2) \emph{Mô hình \& Đánh giá}: Cắt ngưỡng dự đoán $[0{,}5;\,5{,}0]$, đánh giá cùng mẫu số người dùng và bù thiếu cho \emph{heavy-user}. (3) \emph{HPC Benchmark}: Cô lập \texttt{SparkSession}, lấy mẫu băm tất định, \emph{warm-up} JVM và đo lặp lấy trung bình $\pm$ độ lệch chuẩn. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Đóng góp}
 \label{sec:dong_gop}

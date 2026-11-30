@@ -52,18 +52,18 @@
 \begin{frame}{Hạn chế và hướng phát triển}
   \begin{columns}[T]
     \column{0.48\textwidth}
-    \textbf{Hạn chế}
+    \textbf{Hạn chế (Ranh giới phạm vi)}
     \begin{itemize}
-      \item Chạy \texttt{local[*]} trên một máy, chưa có chi phí mạng
-      \item Chỉ dùng điểm tường minh, chưa dùng tags, thể loại
-      \item Tập test chia ngẫu nhiên, không theo thời gian
+      \item Chạy \texttt{local[p]} trên một máy, chưa đo chi phí mạng cụm đa nút
+      \item Chỉ dùng điểm tường minh, chưa dùng tags, thể loại hay luồng thời gian thực
+      \item Mặc định chia ngẫu nhiên (đã hỗ trợ tùy chọn \texttt{--split-strategy temporal})
     \end{itemize}
     \column{0.48\textwidth}
     \textbf{Hướng phát triển}
     \begin{itemize}
       \item Chạy trên cụm Spark nhiều máy (Standalone, YARN, Databricks)
-      \item Mô hình lai: ALS + thể loại, tags
-      \item Gợi ý cho user mới theo cụm phim họ chọn (K-Means)
+      \item Mô hình lai / ALS phản hồi ngầm khai thác tags và thể loại
+      \item Gợi ý nhanh cho user mới theo cụm phim K-Means hoặc fold-in
     \end{itemize}
   \end{columns}
   \note{Tính trong 0:45 phần kết. Lộc trình bày.}

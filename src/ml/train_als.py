@@ -21,19 +21,29 @@ from typing import Any, Dict, List, Optional, Tuple
 from pyspark.ml.evaluation import RegressionEvaluator
 from pyspark.ml.recommendation import ALS, ALSModel
 from pyspark.sql import DataFrame
+from pyspark.sql import functions as F
 
 from src.common.config import PROJECT_ROOT, load_config
 from src.common.spark_session import get_spark_session
 
 
-def load_and_split_ratings(env: str = "dev") -> Tuple[DataFrame, DataFrame, DataFrame]:
-    """Đọc dữ liệu ratings Parquet, lấy mẫu theo cấu hình và chia tập train/test."""
+def load_and_split_ratings(
+    env: str = "dev",
+    split_strategy: Optional[str] = None,
+) -> Tuple[DataFrame, DataFrame, DataFrame]:
+    """Đọc dữ liệu ratings Parquet, lấy mẫu và chia tập train/test theo `random` hoặc `temporal`."""
     cfg = load_config(env)
     spark = get_spark_session(cfg)
 
     ratings_path = str(PROJECT_ROOT / cfg["paths"]["ratings_parquet"])
     sample_fraction = float(cfg.get("data", {}).get("sample_fraction", 0.05))
+    if not (0.0 < sample_fraction <= 1.0):
+        raise ValueError(f"sample_fraction phải nằm trong (0, 1], nhận được: {sample_fraction}")
+
     seed = int(cfg["project"]["seed"])
+    strategy = (split_strategy or cfg["evaluation"].get("split_strategy", "random")).lower()
+    if strategy not in {"random", "temporal"}:
+        raise ValueError(f"split_strategy không hợp lệ: '{strategy}'. Chỉ hỗ trợ 'random' hoặc 'temporal'.")
 
     df = spark.read.parquet(ratings_path).select("user_id", "movie_id", "rating", "timestamp")
     if sample_fraction < 1.0:
@@ -41,7 +51,14 @@ def load_and_split_ratings(env: str = "dev") -> Tuple[DataFrame, DataFrame, Data
 
     train_ratio = float(cfg["evaluation"]["train_ratio"])
     test_ratio = float(cfg["evaluation"]["test_ratio"])
-    train_df, test_df = df.randomSplit([train_ratio, test_ratio], seed=seed)
+
+    if strategy == "temporal":
+        cutoff_ts = df.approxQuantile("timestamp", [train_ratio], 0.001)[0]
+        train_df = df.filter(F.col("timestamp") <= cutoff_ts)
+        test_df = df.filter(F.col("timestamp") > cutoff_ts)
+        print(f"[SPLIT] Temporal split tại timestamp <= {int(cutoff_ts)} ({train_ratio:.0%}/{test_ratio:.0%}).")
+    else:
+        train_df, test_df = df.randomSplit([train_ratio, test_ratio], seed=seed)
 
     return df, train_df, test_df
 
@@ -171,10 +188,11 @@ def load_als_model(env: str = "dev") -> ALSModel:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Huấn luyện Spark ALS trên MovieLens 32M")
     parser.add_argument("--env", default="dev", choices=["dev", "prod"])
+    parser.add_argument("--split-strategy", default=None, choices=["random", "temporal"])
     parser.add_argument("--tune", action="store_true", help="Grid search rank x regParam trước khi huấn luyện")
     args = parser.parse_args()
 
-    _, train_data, _ = load_and_split_ratings(args.env)
+    _, train_data, _ = load_and_split_ratings(args.env, split_strategy=args.split_strategy)
     overrides: Dict[str, Any] = {}
     if args.tune:
         best = tune_als_hyperparameters(train_data, args.env)

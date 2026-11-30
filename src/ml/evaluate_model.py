@@ -59,13 +59,31 @@ def _topk_lists(candidates: DataFrame, train_df: DataFrame, k: int) -> DataFrame
     )
 
 
-def _ranking_metrics(pred_lists: DataFrame, relevant_df: DataFrame, k_values: List[int]) -> Dict[str, float]:
-    """Tính Precision@K và NDCG@K bằng RankingEvaluator của Spark MLlib."""
-    joined = relevant_df.join(pred_lists, on="user_id", how="inner").cache()
-    metrics: Dict[str, float] = {"ranking_eval_users": joined.count()}
-    if metrics["ranking_eval_users"] == 0:
+def _ranking_metrics(
+    pred_lists: DataFrame,
+    relevant_df: DataFrame,
+    k_values: List[int],
+    total_catalog_items: Optional[int] = None,
+) -> Dict[str, Any]:
+    """Tính Precision@K, NDCG@K, tỷ lệ user rỗng và độ phủ danh mục trên CÙNG mẫu số người dùng."""
+    joined = (
+        relevant_df.join(pred_lists, on="user_id", how="left")
+        .withColumn("recommendations", F.coalesce(F.col("recommendations"), F.array().cast("array<double>")))
+        .cache()
+    )
+    eval_users = joined.count()
+    empty_users = joined.filter(F.size(F.col("recommendations")) == 0).count()
+    metrics: Dict[str, Any] = {
+        "ranking_eval_users": int(eval_users),
+        "users_with_empty_recs": int(empty_users),
+    }
+    if eval_users == 0:
         joined.unpersist()
         return metrics
+
+    if total_catalog_items and total_catalog_items > 0:
+        unique_rec_items = joined.select(F.explode("recommendations").alias("movie_id")).distinct().count()
+        metrics["catalog_coverage"] = round(unique_rec_items / total_catalog_items, 4)
 
     for k in k_values:
         for metric_name, key in (("precisionAtK", f"precision@{k}"), ("ndcgAtK", f"ndcg@{k}")):
@@ -176,33 +194,51 @@ def evaluate_als_model(
     if extra_info:
         metrics.update(extra_info)
 
-    # 1) RMSE
-    predictions = model.transform(test_df)
+    # 1) RMSE (thô và cắt ngưỡng về miền hợp lệ [0.5, 5.0])
+    predictions = model.transform(test_df).cache()
     metrics["rmse"] = _rmse(predictions, cfg["als"]["rating_col"], "prediction")
-    print(f"[EVAL] RMSE = {metrics['rmse']}")
+    if eval_cfg.get("clip_predictions", True):
+        r_min = float(eval_cfg.get("rating_min", 0.5))
+        r_max = float(eval_cfg.get("rating_max", 5.0))
+        clipped_preds = predictions.withColumn(
+            "prediction_clipped",
+            F.greatest(F.lit(r_min), F.least(F.lit(r_max), F.col("prediction"))),
+        )
+        metrics["rmse_clipped"] = _rmse(clipped_preds, cfg["als"]["rating_col"], "prediction_clipped")
+    predictions.unpersist()
+    print(f"[EVAL] RMSE = {metrics['rmse']} | RMSE (clipped) = {metrics.get('rmse_clipped')}")
 
     if train_df is not None:
         if popularity_df is None:
             popularity_df = compute_bayesian_popularity(train_df, env=env, save=False)
 
-        # 2) Precision@K / NDCG@K của ALS
-        relevant_df = (
+        total_catalog_items = train_df.select("movie_id").distinct().count()
+        warm_users = train_df.select("user_id").distinct()
+
+        # 2) Precision@K / NDCG@K của ALS (chỉ tính trên warm users để so sánh công bằng với ALS)
+        all_relevant_df = (
             test_df.filter(F.col("rating") >= threshold)
             .groupBy("user_id")
             .agg(F.collect_set(F.col("movie_id").cast("double")).alias("relevant"))
         )
+        total_rel_users = all_relevant_df.count()
+        relevant_df = all_relevant_df.join(warm_users, on="user_id", how="inner")
+        warm_rel_users = relevant_df.count()
+        excluded_cold_users = total_rel_users - warm_rel_users
+
         # Lấy mẫu user cố định (seed) để giới hạn chi phí khi phải lấy nhiều ứng viên
         user_sample = int(eval_cfg.get("ranking_user_sample", 0))
-        if user_sample > 0:
-            n_rel = relevant_df.count()
-            if n_rel > user_sample:
-                relevant_df = relevant_df.sample(False, user_sample / n_rel, seed=int(cfg["project"]["seed"]))
+        if user_sample > 0 and warm_rel_users > user_sample:
+            relevant_df = relevant_df.sample(False, user_sample / warm_rel_users, seed=int(cfg["project"]["seed"]))
         relevant_df = relevant_df.cache()
         eval_users = relevant_df.select("user_id")
         metrics["ranking_protocol"] = {
+            "split_strategy": (extra_info or {}).get("split_strategy") or eval_cfg.get("split_strategy", "random"),
             "relevance_threshold": threshold,
             "user_sample": user_sample,
             "eval_users": relevant_df.count(),
+            "excluded_cold_users": int(excluded_cold_users),
+            "total_catalog_items": int(total_catalog_items),
         }
 
         # Ứng viên ALS: lấy đủ nhiều để còn dùng được sau khi lọc
@@ -216,7 +252,12 @@ def evaluate_als_model(
 
         # 2a) ALS thô: chỉ dùng n_candidates ứng viên đầu, như generate_topn khi không lọc
         als_candidates = als_all.filter(F.col("pos") < n_candidates).drop("pos")
-        als_ranking = _ranking_metrics(_topk_lists(als_candidates, train_df, max_k), relevant_df, k_values)
+        als_ranking = _ranking_metrics(
+            _topk_lists(als_candidates, train_df, max_k),
+            relevant_df,
+            k_values,
+            total_catalog_items=total_catalog_items,
+        )
         metrics["als_ranking"] = als_ranking
         print(f"[EVAL] ALS ranking: {als_ranking}")
 
@@ -225,7 +266,12 @@ def evaluate_als_model(
             min_votes = votes_quantile(popularity_df, min_q)
             eligible = popularity_df.filter(F.col("num_ratings") >= min_votes).select("movie_id")
             filt = als_all.drop("pos").join(F.broadcast(eligible), "movie_id")
-            filt_ranking = _ranking_metrics(_topk_lists(filt, train_df, max_k), relevant_df, k_values)
+            filt_ranking = _ranking_metrics(
+                _topk_lists(filt, train_df, max_k),
+                relevant_df,
+                k_values,
+                total_catalog_items=total_catalog_items,
+            )
             filt_ranking["min_item_ratings"] = min_votes
             filt_ranking["eligible_items"] = eligible.count()
             metrics["als_filtered_ranking"] = filt_ranking
@@ -237,7 +283,12 @@ def evaluate_als_model(
             "movie_id", F.col("bayes_score").alias("score")
         )
         pop_candidates = eval_users.crossJoin(F.broadcast(top_popular))
-        pop_ranking = _ranking_metrics(_topk_lists(pop_candidates, train_df, max_k), relevant_df, k_values)
+        pop_ranking = _ranking_metrics(
+            _topk_lists(pop_candidates, train_df, max_k),
+            relevant_df,
+            k_values,
+            total_catalog_items=total_catalog_items,
+        )
         metrics["popularity_baseline_ranking"] = pop_ranking
         print(f"[EVAL] Popularity baseline ranking: {pop_ranking}")
         relevant_df.unpersist()
