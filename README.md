@@ -238,4 +238,4 @@ streamlit run src/demo/app_demo.py
 | Video trình bày seminar *(khác video mini-project)* | _(dán link sau khi quay)_ |
 
 * **Slide mini-project** báo cáo việc nhóm đã làm: pipeline, cài đặt, kết quả thực nghiệm trên MovieLens 32M, demo.
-* **Slide seminar** trình bày chủ đề: nền tảng Apache Spark, lọc cộng tác và ALS phân tán, đánh giá hiệu năng song song (Amdahl, Gustafson); chỉ có một slide liên hệ ngắn với mini-project.
+* **Slide seminar** có chủ đề **khác các bài giảng** và lấy từ mini project: *ALS phân tán trên Apache Spark: thuật toán, tầng dữ liệu và đánh giá hiệu năng*. Seminar không có nội dung trùng bài giảng; gồm DataFrame, Catalyst, AQE, shuffle, Parquet, checkpoint, ALS WR, ALS theo khối trong Spark MLlib, ALS cho phản hồi ngầm, NDCG, Amdahl, Gustafson, Karp Flatt và giao thức đo tái lập. Chi tiết trong [`reports/seminar-slides/README.md`](reports/seminar-slides/README.md).

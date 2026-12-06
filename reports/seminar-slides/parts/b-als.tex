@@ -1,0 +1,151 @@
+% Phần B (Nguyễn Văn Tâm): ALS phân tán trên Spark MLlib và đánh giá gợi ý Top N. Khoảng 7 phút.
+% Không có nội dung trùng bài giảng.
+
+\partslide{Phần B: ALS phân tán}{Nguyễn Văn Tâm}{khoảng 7 phút}
+
+\begin{frame}{ALS WR: mỗi vector là một bài toán con}
+  \small
+  Zhou và cộng sự (2008, HP Labs) đề xuất ALS WR; Spark MLlib cài đặt theo cách này.
+  Khi giữ cố định ma trận phim $Q$, vector của từng người dùng $x$ được tìm \textbf{riêng}:
+  \[
+    \mathbf{p}_x = \arg\min_{\mathbf{p}} \;\lVert \mathbf{r}_x - Q_x \mathbf{p} \rVert^2 + \lambda\, \boxed{n_x}\, \lVert \mathbf{p} \rVert^2
+  \]
+  \begin{itemize}
+    \item $Q_x$: các hàng của $Q$ ứng với phim $x$ đã chấm; $\mathbf{r}_x$: các điểm tương ứng. Đây là một bài toán \textbf{hồi quy ridge} (ridge regression) nhỏ, kích thước $k$.
+    \item $n_x$: số lượt đánh giá của $x$. Hệ số phạt \textbf{tỉ lệ với lượng dữ liệu của chính vector đó} (weighted $\lambda$).
+    \item Nhờ vậy một giá trị $\lambda$ dùng chung được cho người dùng có 20 hay 20.000 lượt đánh giá; Zhou và cộng sự báo cáo chất lượng vẫn tăng khi tăng \texttt{rank}.
+    \item Trong MLlib, \texttt{regParam} chính là $\lambda$; vì đã nhân $n_x$, giá trị tốt thường nhỏ (khoảng 0,01 đến 0,1).
+  \end{itemize}
+  \note{0:50. Điểm mới: bài toán con theo từng vector và hệ số phạt tỉ lệ n trong MLlib.}
+\end{frame}
+
+\begin{frame}{Vòng lặp ALS và nghiệm đóng}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \begin{itemize}
+      \item Bài toán con ở slide trước có \textbf{nghiệm đóng} (closed form solution):
+    \end{itemize}
+    \[
+      \mathbf{p}_x = \big( Q_x^\top Q_x + \lambda n_x I_k \big)^{-1} Q_x^\top \mathbf{r}_x
+    \]
+    \begin{itemize}
+      \item Đổi vai: giữ cố định $P$ thì mỗi $\mathbf{q}_i$ cũng có nghiệm đóng tương tự với $n_i$.
+      \item Chi phí một vòng: dựng các ma trận $k \times k$ tốn $O(|R| k^2)$, giải các hệ tốn $O((m+n) k^3)$.
+    \end{itemize}
+    \column{0.47\textwidth}
+    \begin{block}{Vòng lặp ALS}
+      \begin{enumerate}
+        \item Khởi tạo $Q$ ngẫu nhiên
+        \item Cố định $Q$, giải mọi $\mathbf{p}_x$ \textbf{độc lập}
+        \item Cố định $P$, giải mọi $\mathbf{q}_i$ \textbf{độc lập}
+        \item Lặp lại bước 2, 3 tới \texttt{maxIter}
+      \end{enumerate}
+    \end{block}
+    \begin{itemize}
+      \item Mỗi nửa vòng giải chính xác một bài toán con nên giá trị hàm mất mát không tăng: hội tụ đơn điệu.
+    \end{itemize}
+  \end{columns}
+  \note{1:00. Nhấn mạnh hai chữ "độc lập": đây là lý do ALS song song hóa được.}
+\end{frame}
+
+\begin{frame}{Vì sao ALS hợp với mô hình thực thi của Spark?}
+  \centering\footnotesize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.3\textwidth} >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Tính chất của ALS} & \textbf{Hệ quả khi chạy trên Spark} \\
+    \midrule
+    Các vector trong một nửa vòng độc lập nhau & Mỗi khối người dùng (hoặc phim) là một task; không cần khóa hay đồng bộ trong nửa vòng \\
+    Mỗi nửa vòng là một bước tính trọn vẹn & Khớp với một stage; ranh giới giữa hai nửa vòng là một shuffle \\
+    Thường hội tụ sau khoảng 10 vòng & Ít stage, ít lần đồng bộ trên driver \\
+    Mỗi bước giải chính xác, không cần dò độ dài bước & Ít siêu tham số (hyperparameter): chỉ \texttt{rank}, \texttt{regParam}, \texttt{maxIter} \\
+    Chi phí mỗi vector là $O(k^3)$ & \texttt{rank} lớn thì phần tính toán song song chiếm ưu thế so với chi phí điều phối \\
+    Tính gộp được $Q^\top Q$ cho mọi người dùng & Áp dụng được cho dữ liệu ngầm có mọi ô đều mang thông tin (slide sau) \\
+    \bottomrule
+  \end{tabularx}
+  \note{0:50. Mỗi dòng nối một tính chất toán học với một khái niệm thực thi của Spark ở Phần A.}
+\end{frame}
+
+\begin{frame}{ALS theo khối (block ALS) trong Spark MLlib}
+  \begin{columns}[c]
+    \column{0.46\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \foreach \i in {1,2,3} {
+        \node[sbox, fill=orange!12, draw=orange!70!black, minimum width=16mm] (ub\i) at (0,-\i*0.95) {khối user \i};
+        \node[sbox, fill=green!10, draw=green!45!black, minimum width=16mm] (ib\i) at (3.3,-\i*0.95) {khối phim \i};
+      }
+      \draw[sarr] (ub1) -- (ib1); \draw[sarr] (ub1) -- (ib2);
+      \draw[sarr] (ub2) -- (ib2); \draw[sarr] (ub3) -- (ib1); \draw[sarr] (ub3) -- (ib3);
+      \node[font=\tiny, align=center] at (1.65,-3.65) {vector $\mathbf{p}_x$ chỉ gửi tới khối phim\\chứa phim mà $x$ đã chấm};
+    \end{tikzpicture}
+    \column{0.52\textwidth}
+    \small
+    \begin{itemize}
+      \item Chia người dùng và phim thành các \textbf{khối}; mỗi khối là một phân vùng (partition).
+      \item Dựng sẵn hai bảng định tuyến: \textbf{out block} (vector của tôi cần gửi tới khối nào) và \textbf{in block} (tôi nhận vector nào, khớp với lượt đánh giá nào).
+      \item Mỗi nửa vòng: một shuffle gửi vector, rồi mỗi khối tự dựng và giải các hệ $k \times k$ của mình.
+      \item Lượng dữ liệu shuffle tỉ lệ với $k$ và số cặp (người dùng, khối phim) $\Rightarrow$ \texttt{rank} lớn thì vừa tính lâu hơn vừa trao đổi nhiều hơn.
+      \item Tham số: \texttt{numUserBlocks}, \texttt{numItemBlocks}, \texttt{checkpointInterval}.
+    \end{itemize}
+  \end{columns}
+  \note{1:00. Ý chính: cách MLlib giảm lượng dữ liệu trao đổi giữa các khối trong mỗi vòng lặp.}
+\end{frame}
+
+\begin{frame}{ALS cho phản hồi ngầm (implicit feedback)}
+  \begin{itemize}
+    \item Lượt xem, lượt nghe không có ``không thích''; ô trống mang thông tin yếu chứ không phải thiếu.
+    \item Hu, Koren và Volinsky (2008) tách \textbf{sở thích} và \textbf{độ tin cậy}:
+      \[
+        p_{xi} = \mathbb{I}[r_{xi} > 0], \qquad c_{xi} = 1 + \alpha\, r_{xi}, \qquad
+        \min \sum_{x,i} c_{xi} \big( p_{xi} - \mathbf{q}_i^\top \mathbf{p}_x \big)^2 + \lambda \big( \lVert P \rVert^2 + \lVert Q \rVert^2 \big)
+      \]
+    \item Tổng chạy trên \emph{mọi} cặp $(x,i)$, nhưng ALS vẫn khả thi nhờ
+      \[ Q^\top C_x Q = Q^\top Q + Q^\top (C_x - I)\, Q \]
+      trong đó $Q^\top Q$ tính \textbf{một lần} cho mọi người dùng, phần còn lại chỉ chạy trên các ô khác 0.
+    \item Spark MLlib: \texttt{ALS(implicitPrefs=True, alpha=...)}; \texttt{alpha} điều chỉnh mức tin cậy của tương tác.
+  \end{itemize}
+  \note{0:50. MovieLens là phản hồi tường minh; nhưng phần lớn hệ thống thật dùng dữ liệu ngầm.}
+\end{frame}
+
+\begin{frame}{Đánh giá Top N bằng NDCG}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Độ đo xếp hạng có vị trí}: NDCG
+    \[
+      \mathrm{NDCG@K} = \frac{1}{|U|} \sum_{u} \frac{\sum_{j=1}^{K} \mathrm{rel}_{u,j} / \log_2(j+1)}{\mathrm{IDCG}_u@K}
+    \]
+    \begin{itemize}
+      \item Thưởng nhiều hơn cho phim đúng ở vị trí cao, chuẩn hóa theo danh sách lý tưởng nên so sánh được giữa các người dùng.
+      \item Cremonesi và cộng sự (2010): mô hình được tối ưu để dự đoán đúng điểm số vẫn có thể xếp hạng kém hơn cả baseline phổ biến.
+    \end{itemize}
+    \column{0.47\textwidth}
+    \textbf{Hiện tượng gặp trong mini project}
+    \begin{itemize}
+      \item Phim chỉ có vài lượt đánh giá có vector ít bị ràng buộc $\Rightarrow$ điểm dự đoán cao bất thường, chiếm đầu Top N.
+      \item Cách xử lý: chỉ giữ ứng viên có số lượt đánh giá $\ge m$ (phân vị 90\%), lấy dư $N + 1000$ ứng viên trước khi lọc.
+      \item Người dùng chưa có lịch sử: xếp hạng theo Bayesian Popularity
+      \[ WR_i = \tfrac{v_i}{v_i + m} R_i + \tfrac{m}{v_i + m} C \]
+    \end{itemize}
+  \end{columns}
+  \note{1:00. Nhấn mạnh: hiện tượng này chỉ thấy khi đánh giá bằng độ đo xếp hạng, không thấy khi chỉ nhìn sai số dự đoán điểm.}
+\end{frame}
+
+\begin{frame}{Giao thức đánh giá không rò rỉ dữ liệu}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Chọn mô hình}
+    \begin{itemize}
+      \item Chia tập huấn luyện (training set), tập kiểm định (validation set), tập kiểm thử (test set).
+      \item Lưới \texttt{rank} $\times$ $\lambda$ chỉ chấm trên tập kiểm định; tập kiểm thử dùng \emph{một lần} cuối.
+      \item Lưới tham số chạy song song được: mỗi cấu hình là một job Spark độc lập, nên tách tiến trình để tệp shuffle của cấu hình trước được dọn.
+    \end{itemize}
+    \column{0.47\textwidth}
+    \textbf{Đánh giá xếp hạng}
+    \begin{itemize}
+      \item Loại phim người dùng đã xem trong tập huấn luyện bằng phép kết \texttt{left\_anti} (phân tán, không thu về driver).
+      \item Lấy mẫu (sampling) \textbf{người dùng}, không lấy mẫu phim ứng viên: lấy mẫu phim làm sai lệch độ đo (Krichene và Rendle, 2020).
+      \item So mọi phương pháp trên cùng tập người dùng và cùng mẫu số.
+    \end{itemize}
+  \end{columns}
+  \note{0:40. Kết phần B: thuật toán tốt mà giao thức sai thì kết luận vẫn sai.}
+\end{frame}

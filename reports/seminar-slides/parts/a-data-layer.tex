@@ -1,0 +1,169 @@
+% Phần A (Nguyễn Đinh Nhật Quang): tầng dữ liệu cho học máy phân tán trên Spark. Khoảng 6 phút.
+% Không có nội dung trùng bài giảng.
+
+\partslide{Phần A: Tầng dữ liệu trên Spark}{Nguyễn Đinh Nhật Quang}{khoảng 6 phút}
+
+\begin{frame}{DataFrame và bộ tối ưu Catalyst}
+  \centering
+  \begin{tikzpicture}[node distance=3mm and 4.5mm]
+    \node[sbox] (q) {SQL /\\DataFrame};
+    \node[sbox, right=of q] (lp) {Logical\\plan};
+    \node[sbox, right=of lp] (olp) {Optimized\\logical plan};
+    \node[sbox, right=of olp] (pp) {Physical\\plans};
+    \node[sbox, right=of pp] (sel) {Chọn theo\\cost model};
+    \node[sgreen, right=of sel] (rdd) {Sinh mã\\và thực thi};
+    \foreach \a/\b in {q/lp,lp/olp,olp/pp,pp/sel,sel/rdd} \draw[sarr] (\a) -- (\b);
+    \node[font=\tiny, below=1mm of olp, text=gray, align=center] {đẩy điều kiện lọc xuống nguồn,\\bỏ cột không dùng};
+  \end{tikzpicture}
+  \par\medskip
+  \begin{itemize}
+    \item DataFrame có \textbf{lược đồ} (schema): Spark biết từng cột có kiểu gì, nên có thể tự tối ưu phép tính.
+    \item \textbf{Catalyst} viết lại truy vấn qua bốn bước trên, dùng luật (rule based) và mô hình chi phí (cost based) để chọn chiến lược kết (join strategy).
+    \item \textbf{Tungsten}: lưu bản ghi nhị phân gọn ngoài heap, sinh mã cho cả stage (whole stage code generation).
+    \item Trong mini project: ETL, đánh giá, sinh Top N đều viết bằng DataFrame; ALS của MLlib nhận DataFrame làm đầu vào.
+  \end{itemize}
+  \note{1:00. Ý chính: cùng một phép tính, viết bằng DataFrame thì được tối ưu tự động.}
+\end{frame}
+
+\begin{frame}{Shuffle: chi phí lớn nhất của một job Spark}
+  \begin{columns}[c]
+    \column{0.47\textwidth}
+    \centering
+    \begin{tikzpicture}[node distance=2mm]
+      \foreach \i in {1,2,3} {
+        \node[sbox, minimum width=13mm] (m\i) at (0,-\i*0.9) {map task \i};
+        \node[sstore, minimum width=11mm, font=\tiny] (f\i) at (1.85,-\i*0.9) {tệp shuffle};
+        \node[sgreen, minimum width=14mm] (r\i) at (3.9,-\i*0.9) {reduce task \i};
+        \draw[sarr] (m\i) -- (f\i);
+      }
+      \foreach \i in {1,2,3} \foreach \j in {1,2,3} \draw[-{Stealth[length=1.3mm]}, gray] (f\i.east) -- (r\j.west);
+      \node[font=\tiny, align=center] at (1.0,-0.2) {stage 1: ghi xuống đĩa};
+      \node[font=\tiny, align=center] at (3.3,-0.2) {stage 2: đọc qua mạng};
+    \end{tikzpicture}
+    \column{0.5\textwidth}
+    \small
+    \begin{itemize}
+      \item Phép biến đổi có phụ thuộc rộng (\texttt{groupBy}, \texttt{join}) buộc dữ liệu \textbf{xáo trộn lại} giữa các nút: Spark tách job thành hai stage tại đây.
+      \item Chi phí gồm: tuần tự hóa (serialization), ghi đĩa, truyền mạng, đọc lại; dùng \texttt{KryoSerializer} để gọn hơn.
+      \item \texttt{spark.sql.shuffle.partitions}: quá ít thì không đủ song song, quá nhiều thì sinh nhiều tác vụ (task) nhỏ (mini project: 16 ở dev, 64 ở prod).
+      \item \textbf{Lệch dữ liệu} (data skew): vài khóa quá lớn làm một task chạy rất lâu, cả stage phải chờ.
+    \end{itemize}
+  \end{columns}
+  \note{1:00. Mỗi vòng lặp ALS có shuffle; vì vậy hiểu shuffle là nền cho Phần B và C.}
+\end{frame}
+
+\begin{frame}{AQE: thực thi truy vấn thích ứng}
+  \begin{itemize}
+    \item \textbf{AQE} (Adaptive Query Execution). Catalyst lập kế hoạch \emph{trước} khi chạy, dựa trên ước lượng; ước lượng sai thì kế hoạch kém.
+    \item AQE (Spark 3) \textbf{lập lại kế hoạch giữa các stage}, dùng thống kê thực đo được sau mỗi shuffle:
+  \end{itemize}
+  \medskip
+  \begin{columns}[T]
+    \column{0.32\textwidth}
+    \begin{block}{Gộp phân vùng nhỏ}
+      Sau shuffle có nhiều phân vùng (partition) gần rỗng: gộp lại để giảm số task.
+    \end{block}
+    \column{0.32\textwidth}
+    \begin{block}{Đổi chiến lược kết}
+      Một bên nhỏ hơn ngưỡng: đổi sort merge join thành broadcast join, bỏ được một shuffle.
+    \end{block}
+    \column{0.32\textwidth}
+    \begin{block}{Xử lý lệch dữ liệu}
+      Tách phân vùng quá lớn thành nhiều phần nhỏ khi kết (skew join).
+    \end{block}
+  \end{columns}
+  \medskip
+  {\small Bật bằng \texttt{spark.sql.adaptive.enabled=true}; mini project bật AQE cho mọi môi trường.}
+  \note{0:50. Liên hệ: AQE giảm số task rỗng ở các bước đánh giá có nhiều join.}
+\end{frame}
+
+\begin{frame}{Parquet: lưu trữ theo cột (columnar storage)}
+  \begin{columns}[c]
+    \column{0.42\textwidth}
+    \centering
+    \begin{tikzpicture}[cell/.style={draw=gray, minimum width=6mm, minimum height=4mm, font=\tiny}]
+      \node[font=\scriptsize\bfseries] at (0.9,0.55) {Theo hàng (CSV)};
+      \foreach \r in {0,1,2} {
+        \node[cell, fill=bkblue!15] at (0,-\r*0.45) {u\r};
+        \node[cell, fill=orange!20] at (0.6,-\r*0.45) {m\r};
+        \node[cell, fill=green!15] at (1.2,-\r*0.45) {r\r};
+        \node[cell, fill=gray!15] at (1.8,-\r*0.45) {t\r};
+      }
+      \node[font=\scriptsize\bfseries] at (0.9,-1.7) {Theo cột (Parquet)};
+      \foreach \c/\col/\lab in {0/bkblue!15/u,1/orange!20/m,2/green!15/r,3/gray!15/t} {
+        \foreach \r in {0,1,2} \node[cell, fill=\col] at (\c*0.6,-2.25-\r*0.45) {\lab\r};
+      }
+      \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick] (0.95,-3.4) -- (1.45,-3.4)
+        node[midway, below=3pt, font=\tiny] {chỉ đọc cột cần};
+    \end{tikzpicture}
+    \column{0.55\textwidth}
+    \begin{itemize}
+      \item Tệp chia thành \textbf{row group}, mỗi row group chia theo \textbf{column chunk} rồi \textbf{page}; mỗi khối lưu min, max.
+      \item \textbf{Mã hóa} (encoding) theo cột: dictionary, run length; rồi \textbf{nén} (compression) \texttt{snappy}.
+      \item \textbf{Column pruning}: chỉ đọc cột truy vấn cần.
+      \item \textbf{Predicate pushdown}: bỏ qua khối có min, max không thỏa điều kiện lọc.
+      \item Lược đồ và kiểu dữ liệu nằm trong tệp: không phải phân tích cú pháp văn bản như CSV.
+    \end{itemize}
+  \end{columns}
+  \note{1:00. So sánh với CSV: đọc 32M dòng chỉ lấy 3 cột thì Parquet bỏ qua phần lớn byte.}
+\end{frame}
+
+\begin{frame}[fragile]{Thiết kế Data Lake cho học máy: bài học từ mini project}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \begin{itemize}
+      \item \textbf{Lược đồ tường minh} (\texttt{StructType}) thay cho \texttt{inferSchema}: bỏ một lượt quét toàn bộ tệp chỉ để đoán kiểu.
+      \item \textbf{Phân hoạch} (partitioning) theo \texttt{year}: lọc theo năm thì bỏ qua cả thư mục (partition pruning).
+      \item Chọn khóa phân hoạch có \textbf{số giá trị vừa phải}: phân hoạch theo \texttt{user\_id} sẽ sinh hàng trăm nghìn tệp nhỏ (small file problem).
+      \item \textbf{Hợp đồng dữ liệu} (data contract): cố định tên cột, kiểu dữ liệu giữa các bước để làm việc song song.
+    \end{itemize}
+    \column{0.47\textwidth}
+    \begin{block}{}
+      \scriptsize
+\begin{verbatim}
+data/lake/ratings/
+  year=1995/part-000.snappy.parquet
+  year=1996/...
+  ...
+  year=2023/...
+\end{verbatim}
+    \end{block}
+    \begin{block}{}
+      \scriptsize
+\begin{verbatim}
+ratings.write.mode("overwrite")
+  .partitionBy("year")
+  .option("compression", "snappy")
+  .parquet("data/lake/ratings")
+\end{verbatim}
+    \end{block}
+  \end{columns}
+  \note{1:00. Nhấn mạnh tiêu chí chọn khóa phân hoạch; đây là lỗi thiết kế hay gặp.}
+\end{frame}
+
+\begin{frame}{Thuật toán lặp: checkpoint và vòng đời tệp shuffle}
+  \begin{columns}[c]
+    \column{0.45\textwidth}
+    \centering
+    \begin{tikzpicture}[node distance=3mm]
+      \node[sbox] (i0) {vòng 1};
+      \node[sbox, right=of i0] (i1) {vòng 2};
+      \node[font=\scriptsize, right=of i1] (dots) {$\cdots$};
+      \node[sbox, right=of dots] (in) {vòng $n$};
+      \draw[sarr] (i0) -- (i1); \draw[sarr] (i1) -- (dots); \draw[sarr] (dots) -- (in);
+      \node[sstore, below=6mm of i1] (ck) {checkpoint\\(ghi xuống đĩa)};
+      \draw[sarr, dashed] (i1) -- (ck);
+      \node[font=\tiny, text=gray, below=1mm of ck] {kế hoạch thực thi được rút ngắn tại đây};
+    \end{tikzpicture}
+    \column{0.52\textwidth}
+    \footnotesize
+    \begin{itemize}
+      \item Mỗi vòng lặp (ALS, KMeans) nối thêm phép tính vào kế hoạch của vòng trước: số vòng càng nhiều thì đồ thị phụ thuộc càng sâu.
+      \item Đồ thị quá sâu: tuần tự hóa kế hoạch rất tốn kém, có thể gây \texttt{StackOverflowError} trên driver.
+      \item \textbf{Checkpoint} (\texttt{checkpointInterval}): ghi kết quả trung gian ra bộ nhớ bền vững, các vòng sau đọc từ đó.
+      \item Tệp shuffle chỉ được xóa khi không còn phép tính nào tham chiếu; checkpoint giải phóng tham chiếu tới các vòng cũ.
+      \item Kinh nghiệm từ mini project: khi tắt checkpoint, tệp shuffle của mọi vòng lặp tích lũy tới khi huấn luyện xong và có thể làm đầy ổ đĩa.
+    \end{itemize}
+  \end{columns}
+  \note{0:50. Cầu nối sang Phần B: ALS là thuật toán lặp điển hình.}
+\end{frame}
