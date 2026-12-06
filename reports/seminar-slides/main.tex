@@ -1,0 +1,141 @@
+% Slide SEMINAR (khác slide mini-project): trình bày chủ đề
+% "Hệ thống gợi ý quy mô lớn trên Apache Spark & đánh giá hiệu năng phân tán".
+% Khoảng 20 phút, quay thành một video riêng; mỗi thành viên tự quay phần của mình.
+% Build: `make` (latexmk + XeLaTeX). Giao diện dùng chung với ../miniproject-slides/preamble.tex.
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{../miniproject-slides/preamble}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{shapes.geometric,calc,matrix,decorations.pathreplacing}
+\graphicspath{{../figures/}{../miniproject-report/images/}}
+
+% Kiểu khối dùng chung cho các sơ đồ TikZ của seminar
+\tikzset{
+  sbox/.style={draw=bkblue, fill=bkblue!6, rounded corners=2pt, align=center,
+               minimum height=8mm, inner sep=3pt, font=\scriptsize},
+  sstore/.style={sbox, draw=orange!70!black, fill=orange!10},
+  sgreen/.style={sbox, draw=green!45!black, fill=green!8},
+  sarr/.style={-{Stealth[length=2mm]}, thick, gray!70!black},
+}
+
+\title[Seminar: Gợi ý quy mô lớn trên Spark]{Hệ thống Gợi ý Quy mô lớn trên Apache Spark\\
+  \& Đánh giá Hiệu năng Tính toán Phân tán}
+\subtitle{Seminar môn Dữ liệu lớn (CO5135), Nhóm 261\_01}
+\author[N. T. Lộc, N. Đ. N. Quang, N. V. Tâm]{%
+  \renewcommand{\arraystretch}{1.1}%
+  \begin{tabular}{@{}l l@{}}
+    \textbf{Sinh viên thực hiện} & \textbf{MSSV} \\
+    Nguyễn Thanh Lộc       & 2311958 \\
+    Nguyễn Đinh Nhật Quang & 2470068 \\
+    Nguyễn Văn Tâm         & 2570358
+  \end{tabular}}
+\supervisor{GVHD: GS.TS Thoại Nam, TS. Lê Thanh Vân}
+\institute[HCMUT]{%
+  Khoa Khoa học và Kỹ thuật Máy tính\\
+  Trường Đại học Bách khoa, ĐHQG TP.HCM}
+\date{12/2026}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+  \note{0:00. Quang giới thiệu nhóm và chủ đề seminar (tính vào thời lượng Phần A).}
+\end{frame}
+
+\begin{frame}{Seminar này nói về điều gì?}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+    \textbf{Câu hỏi trung tâm}
+    \begin{itemize}
+      \item Làm sao gợi ý cá nhân hóa khi dữ liệu tương tác lên tới hàng chục triệu, hàng tỷ bản ghi?
+      \item Vì sao cần một nền tảng phân tán như Spark?
+      \item Làm sao biết hệ thống phân tán thực sự \emph{nhanh hơn}, và nhanh hơn bao nhiêu?
+    \end{itemize}
+    \column{0.42\textwidth}
+    \begin{block}{Ba chủ đề}
+      \textbf{A.} Nền tảng xử lý dữ liệu lớn với Spark\\[2pt]
+      \textbf{B.} Lọc cộng tác (collaborative filtering) \& ALS phân tán\\[2pt]
+      \textbf{C.} Đánh giá hiệu năng song song
+    \end{block}
+  \end{columns}
+  \medskip
+  {\footnotesize\color{gray} Seminar trình bày kiến thức nền của chủ đề; kết quả thực nghiệm
+    của nhóm nằm trong phần trình bày mini project.}
+  \note{0:30. Phân biệt rõ với video mini project: ở đây giải thích khái niệm và kỹ thuật.}
+\end{frame}
+
+\begin{frame}{Nội dung}
+  \tableofcontents
+  \note{0:10. Lướt nhanh.}
+\end{frame}
+
+\input{parts/a-spark}
+\input{parts/b-recsys}
+\input{parts/c-hpc}
+
+\section{Tổng kết}
+
+\begin{frame}{Tóm tắt}
+  \begin{itemize}
+    \item \textbf{Spark} giữ dữ liệu trung gian (intermediate data) trong bộ nhớ, biểu diễn tính toán bằng DAG và
+      khôi phục lỗi bằng lineage $\Rightarrow$ hợp với thuật toán lặp trên dữ liệu lớn.
+    \item \textbf{Lưu trữ cột} (Parquet) và tối ưu truy vấn (Catalyst, AQE) giảm I/O và shuffle.
+    \item \textbf{Phân rã ma trận (matrix factorization) bằng ALS} tách bài toán thành các bài toán nhỏ độc lập theo
+      người dùng / sản phẩm $\Rightarrow$ song song hóa (parallelization) tự nhiên.
+    \item \textbf{Đánh giá gợi ý} cần độ đo xếp hạng (NDCG@K), không chỉ RMSE; luôn so với baseline phổ biến.
+    \item \textbf{Hiệu năng song song} bị chặn bởi phần tuần tự (Amdahl) và chi phí shuffle,
+      tuần tự hóa (serialization), lệch dữ liệu (data skew); phải đo có phương pháp.
+  \end{itemize}
+  \note{0:40. Lộc tổng kết một ý cho mỗi phần.}
+\end{frame}
+
+\begin{frame}{Liên hệ với mini project của nhóm}
+  \centering\small
+  \begin{tabularx}{0.95\textwidth}{>{\bfseries}l X}
+    \toprule
+    Kiến thức seminar & Áp dụng trong mini project (MovieLens 32M) \\
+    \midrule
+    Spark DataFrame, AQE, Kryo & ETL 32M dòng CSV $\rightarrow$ Parquet, cấu hình SparkSession \\
+    Parquet, partition pruning & Data Lake phân hoạch (partitioning) theo \texttt{year}, nén \texttt{snappy} \\
+    ALS phân tán, checkpoint & Spark MLlib ALS, tinh chỉnh \texttt{rank} $\times$ \texttt{regParam} \\
+    Cold start, popularity bias & Bayesian Popularity; lọc phim ít lượt đánh giá trong Top N \\
+    NDCG@K, baseline & So sánh ALS với baseline phổ biến trên cùng giao thức \\
+    Amdahl, strong/weak scaling & Đo Speedup (\texttt{local[1..4]}) và Data Scaling (5\% đến 100\%) \\
+    \bottomrule
+  \end{tabularx}
+  \note{0:30. Chỉ nêu ánh xạ; chi tiết và số liệu xem video mini project.}
+\end{frame}
+
+\begin{frame}{Tài liệu tham khảo}
+  \scriptsize
+  \begin{itemize}
+    \item M. Zaharia et al. \emph{Resilient Distributed Datasets: A Fault-Tolerant Abstraction for
+      In-Memory Cluster Computing}. NSDI, 2012.
+    \item J. Dean, S. Ghemawat. \emph{MapReduce: Simplified Data Processing on Large Clusters}. OSDI, 2004.
+    \item M. Armbrust et al. \emph{Spark SQL: Relational Data Processing in Spark}. SIGMOD, 2015.
+    \item X. Meng et al. \emph{MLlib: Machine Learning in Apache Spark}. JMLR 17(34), 2016.
+    \item Y. Koren, R. Bell, C. Volinsky. \emph{Matrix Factorization Techniques for Recommender
+      Systems}. IEEE Computer 42(8), 2009.
+    \item Y. Zhou et al. \emph{Large-Scale Parallel Collaborative Filtering for the Netflix Prize}. AAIM, 2008.
+    \item Y. Hu, Y. Koren, C. Volinsky. \emph{Collaborative Filtering for Implicit Feedback Datasets}. ICDM, 2008.
+    \item P. Cremonesi, Y. Koren, R. Turrin. \emph{Performance of Recommender Algorithms on Top-N
+      Recommendation Tasks}. RecSys, 2010.
+    \item K. Järvelin, J. Kekäläinen. \emph{Cumulated Gain-Based Evaluation of IR Techniques}. ACM TOIS 20(4), 2002.
+    \item G. M. Amdahl. \emph{Validity of the Single Processor Approach to Achieving Large Scale
+      Computing Capabilities}. AFIPS, 1967.
+    \item J. L. Gustafson. \emph{Reevaluating Amdahl's Law}. Communications of the ACM 31(5), 1988.
+    \item F. M. Harper, J. A. Konstan. \emph{The MovieLens Datasets: History and Context}. ACM TiiS 5(4), 2015.
+  \end{itemize}
+  \note{0:05. Hiện lướt qua.}
+\end{frame}
+
+\begin{frame}[plain]
+  \centering\vfill
+  {\usebeamercolor[fg]{title}\Huge\bfseries Cảm ơn thầy cô đã lắng nghe!\par}
+  \bigskip
+  {\Large Hỏi \& đáp\par}
+  \vfill
+  \note{Tính trong phần tổng kết. Lộc trình bày.}
+\end{frame}
+
+\end{document}

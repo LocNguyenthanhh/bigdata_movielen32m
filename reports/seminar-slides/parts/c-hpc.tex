@@ -1,0 +1,122 @@
+% Phần C (Nguyễn Thanh Lộc): đánh giá hiệu năng tính toán song song. Khoảng 6 phút.
+
+\partslide{Phần C: Hiệu năng song song}{Nguyễn Thanh Lộc}{khoảng 6 phút}
+
+\begin{frame}{Các thước đo hiệu năng}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \begin{itemize}
+      \item $T_p$: thời gian chạy với $p$ đơn vị xử lý (nhân, executor, máy).
+      \item \textbf{Speedup}: $S_p = \dfrac{T_1}{T_p}$ \quad (lý tưởng: $S_p = p$)
+      \item \textbf{Efficiency}: $E_p = \dfrac{S_p}{p}$ \quad (lý tưởng: $E_p = 1$)
+      \item \textbf{Throughput}: lượng dữ liệu xử lý mỗi giây.
+    \end{itemize}
+    \column{0.47\textwidth}
+    \begin{block}{Ba kiểu khả năng mở rộng (scalability)}
+      \textbf{Strong scaling}: giữ nguyên kích thước bài toán, tăng $p$ $\Rightarrow$ thời gian giảm bao nhiêu?\\[4pt]
+      \textbf{Weak scaling}: tăng kích thước bài toán tỉ lệ với $p$ $\Rightarrow$ thời gian có giữ nguyên?\\[4pt]
+      \textbf{Data scaling}: giữ $p$, tăng dữ liệu $\Rightarrow$ thời gian tăng tuyến tính hay nhanh hơn?
+    \end{block}
+  \end{columns}
+  \note{0:50. Mỗi kiểu trả lời một câu hỏi khác nhau; chọn đúng kiểu cho câu hỏi cần trả lời.}
+\end{frame}
+
+\begin{frame}{Định luật Amdahl (strong scaling)}
+  \begin{columns}[c]
+    \column{0.42\textwidth}
+    \small
+    Nếu tỉ lệ $f$ của chương trình buộc chạy tuần tự:
+    \[ S_p \le \frac{1}{f + \frac{1-f}{p}} \;\xrightarrow{p\to\infty}\; \frac{1}{f} \]
+    \begin{itemize}
+      \item $f = 5\%$ $\Rightarrow$ tối đa $20\times$, dù có bao nhiêu nhân.
+      \item Ước lượng ngược từ số đo: \[ f = \frac{p/S_p - 1}{p - 1} \]
+      \item Muốn nhanh hơn: \textbf{giảm phần tuần tự}, không chỉ thêm nhân.
+    \end{itemize}
+    \column{0.56\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[width=7.4cm, height=5.4cm, xmode=log, log basis x=2,
+          xlabel={Số đơn vị xử lý $p$}, ylabel={Speedup $S_p$},
+          xmin=1, xmax=256, ymin=0, ymax=22, grid=major, grid style={gray!25},
+          legend pos=north west, legend style={font=\tiny}, tick label style={font=\tiny},
+          label style={font=\scriptsize}]
+        \foreach \f/\c in {0.05/bkblue, 0.10/bklight, 0.25/orange!80!black, 0.50/red!70!black} {
+          \edef\tmp{\noexpand\addplot[thick, color=\c, domain=1:256, samples=60] {1/(\f + (1-\f)/x)};}
+          \tmp
+        }
+        \legend{$f=5\%$, $f=10\%$, $f=25\%$, $f=50\%$}
+      \end{axis}
+    \end{tikzpicture}
+  \end{columns}
+  \note{1:00. Đọc đồ thị: các đường bão hòa ở 1/f.}
+\end{frame}
+
+\begin{frame}{Định luật Gustafson (weak scaling)}
+  \begin{columns}[c]
+    \column{0.45\textwidth}
+    Amdahl giả định bài toán \emph{không đổi}. Thực tế có thêm máy thì ta xử lý \emph{dữ liệu lớn hơn}:
+    \[ S_p^{\,\text{scaled}} = p - f\,(p - 1) \]
+    \begin{itemize}
+      \item $f$ đo trên lần chạy song song.
+      \item Speedup tăng gần tuyến tính nếu phần song song lớn dần theo dữ liệu.
+      \item Phù hợp dữ liệu lớn: mục tiêu thường là \emph{xử lý được nhiều hơn trong cùng thời gian}.
+    \end{itemize}
+    \column{0.53\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[width=7cm, height=5.2cm, xlabel={$p$}, ylabel={Speedup},
+          xmin=1, xmax=32, ymin=0, ymax=32, grid=major, grid style={gray!25},
+          legend pos=north west, legend style={font=\tiny}, tick label style={font=\tiny},
+          label style={font=\scriptsize}]
+        \addplot[thick, dashed, gray, domain=1:32] {x};
+        \addplot[thick, bkblue, domain=1:32, samples=40] {x - 0.1*(x-1)};
+        \addplot[thick, orange!80!black, domain=1:32, samples=40] {1/(0.1 + 0.9/x)};
+        \legend{lý tưởng $S_p=p$, Gustafson $f=10\%$, Amdahl $f=10\%$}
+      \end{axis}
+    \end{tikzpicture}
+  \end{columns}
+  \note{0:50. Cùng f = 10\% nhưng hai góc nhìn cho kết luận rất khác nhau.}
+\end{frame}
+
+\begin{frame}{Vì sao Spark không đạt speedup lý tưởng?}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \begin{itemize}
+      \item \textbf{Shuffle}: ghi đĩa, đọc lại, trao đổi qua mạng giữa các stage; đây là chi phí lớn nhất.
+      \item \textbf{Tuần tự hóa} (serialization): đổi đối tượng ra byte khi shuffle / cache (Kryo giúp giảm).
+      \item \textbf{Phần tuần tự trên driver}: lập kế hoạch, \texttt{collect}, đồng bộ giữa các vòng lặp.
+      \item \textbf{I/O}: đọc dữ liệu nguồn, ghi checkpoint.
+    \end{itemize}
+    \column{0.47\textwidth}
+    \begin{itemize}
+      \item \textbf{Lệch dữ liệu} (skew): vài phân vùng (partition) lớn bất thường $\Rightarrow$ cả stage chờ task chậm nhất (straggler).
+      \item \textbf{Số phân vùng}: quá ít thì nhân rảnh; quá nhiều thì chi phí lập lịch task lớn.
+      \item \textbf{Garbage collection} của JVM khi heap lớn.
+      \item \textbf{Tài nguyên dùng chung} trên một máy: băng thông bộ nhớ, đĩa, siêu phân luồng.
+    \end{itemize}
+  \end{columns}
+  \note{1:00. Liên hệ Amdahl: các mục trên chính là phần f khó song song hóa.}
+\end{frame}
+
+\begin{frame}{Đo hiệu năng cho đúng}
+  \begin{columns}[T]
+    \column{0.52\textwidth}
+    \textbf{Phương pháp}
+    \begin{itemize}
+      \item Cố định dữ liệu, seed, cấu hình; chỉ thay đổi \emph{một} yếu tố mỗi lần.
+      \item Chạy \textbf{khởi động} (warm up) trước để loại ảnh hưởng JIT, bộ đệm đĩa.
+      \item Lặp nhiều lần, báo cáo \textbf{trung vị} và độ phân tán.
+      \item Tách thời gian I/O với thời gian tính toán.
+      \item Ép thực thi đủ (action) và tránh đo nhầm do lazy evaluation hoặc dữ liệu đã cache.
+    \end{itemize}
+    \column{0.45\textwidth}
+    \textbf{Công cụ}
+    \begin{itemize}
+      \item \textbf{Spark UI}: timeline job / stage / task, shuffle read/write, GC time, spill.
+      \item \textbf{Event log} + History Server để xem lại sau khi chạy.
+      \item \texttt{explain()} xem kế hoạch vật lý của truy vấn.
+    \end{itemize}
+    \textbf{Lưu ý}: \texttt{local[n]} chỉ đo trong một máy; trên cụm thật còn thêm chi phí mạng và điều phối.
+  \end{columns}
+  \note{1:00. Kết phần C: con số chỉ có ý nghĩa khi phương pháp đo rõ ràng và tái lập được.}
+\end{frame}

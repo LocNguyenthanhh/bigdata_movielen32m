@@ -1,0 +1,198 @@
+% Phần B (Nguyễn Văn Tâm): hệ thống gợi ý, lọc cộng tác và ALS phân tán. Khoảng 7 phút.
+
+\partslide{Phần B: Lọc cộng tác \& ALS}{Nguyễn Văn Tâm}{khoảng 7 phút}
+
+\begin{frame}{Bài toán gợi ý và các hướng tiếp cận}
+  \begin{columns}[T]
+    \column{0.33\textwidth}
+    \begin{block}{Dựa trên nội dung (content based)}
+      So khớp thuộc tính sản phẩm (thể loại, diễn viên, mô tả) với hồ sơ sở thích.\\[3pt]
+      \textcolor{green!40!black}{Ưu:} gợi ý được sản phẩm mới\\
+      \textcolor{red!70!black}{Nhược:} cần mô tả nội dung, ít bất ngờ
+    \end{block}
+    \column{0.33\textwidth}
+    \begin{block}{Lọc cộng tác (CF)}
+      Chỉ dùng lịch sử tương tác: ai giống nhau thì thích thứ giống nhau.\\[3pt]
+      \textcolor{green!40!black}{Ưu:} không cần nội dung, chất lượng cao khi nhiều dữ liệu\\
+      \textcolor{red!70!black}{Nhược:} cold start, ma trận thưa (sparse matrix)
+    \end{block}
+    \column{0.31\textwidth}
+    \begin{block}{Lai (hybrid)}
+      Kết hợp hai hướng; ví dụ dùng nội dung khi chưa có tương tác, CF khi đã có.\\[3pt]
+      \textcolor{green!40!black}{Ưu:} bù nhược điểm\\
+      \textcolor{red!70!black}{Nhược:} phức tạp hơn
+    \end{block}
+  \end{columns}
+  \medskip
+  \begin{itemize}
+    \item \textbf{Phản hồi tường minh} (explicit): điểm 1 đến 5 sao. \textbf{Phản hồi ngầm} (implicit): lượt xem, click, mua; nhiều hơn nhưng không có ``không thích''.
+  \end{itemize}
+  \note{0:50. Seminar tập trung vào CF vì đó là hướng phù hợp nhất khi chỉ có dữ liệu tương tác lớn.}
+\end{frame}
+
+\begin{frame}{Lọc cộng tác: từ láng giềng đến phân rã ma trận}
+  \begin{columns}[c]
+    \column{0.48\textwidth}
+    \textbf{CF theo láng giềng} (user based / item based)
+    \begin{itemize}
+      \item Dự đoán $\hat r_{ui}$ từ điểm của $k$ người dùng (hoặc sản phẩm) giống nhất, đo bằng cosine / Pearson.
+      \item Phải tính độ tương đồng (similarity) giữa \emph{mọi cặp}: $O(n^2)$ với $n$ người dùng.
+      \item Ma trận rất thưa $\Rightarrow$ hai người dùng hiếm khi chấm chung phim, độ tương đồng không tin cậy.
+    \end{itemize}
+    \column{0.48\textwidth}
+    \textbf{Phân rã ma trận} (model based)
+    \begin{itemize}
+      \item Học cho mỗi người dùng vector $\mathbf{u}_u \in \mathbb{R}^k$ và mỗi sản phẩm $\mathbf{v}_i \in \mathbb{R}^k$, với $k \ll$ số người dùng, sản phẩm.
+      \item $\hat r_{ui} = \mathbf{u}_u^\top \mathbf{v}_i$: các chiều ẩn là ``khẩu vị'' học từ dữ liệu.
+      \item Khái quát hóa qua các cặp chưa quan sát; chỉ lưu $(m+n)k$ số.
+    \end{itemize}
+  \end{columns}
+  \note{0:50. Netflix Prize (2006 đến 2009) cho thấy phân rã ma trận vượt trội phương pháp láng giềng.}
+\end{frame}
+
+\begin{frame}{Phân rã ma trận: $R \approx U V^\top$}
+  \begin{columns}[c]
+    \column{0.42\textwidth}
+    \centering
+    \begin{tikzpicture}[x=0.85cm,y=0.85cm]
+      \draw[fill=bkblue!8, draw=bkblue] (0,0) rectangle (2.4,2.4);
+      \node at (1.2,1.2) {\Large $R$};
+      \node[font=\tiny, align=center] at (1.2,-0.3) {$m \times n$, thưa\\(chỉ biết ô đã chấm)};
+      \foreach \x/\y in {0.3/2.1,1.5/1.9,0.8/1.4,2.0/0.9,0.4/0.5,1.7/0.3,1.1/0.7} \fill[bkblue] (\x,\y) circle (1.3pt);
+      \node at (2.85,1.2) {$\approx$};
+      \draw[fill=orange!15, draw=orange!70!black] (3.2,0) rectangle (3.7,2.4);
+      \node at (3.45,1.2) {$U$};
+      \node[font=\tiny] at (3.45,-0.3) {$m \times k$};
+      \draw[fill=green!12, draw=green!45!black] (4.0,1.9) rectangle (6.4,2.4);
+      \node at (5.2,2.15) {$V^\top$};
+      \node[font=\tiny] at (5.2,1.6) {$k \times n$};
+    \end{tikzpicture}
+    \column{0.56\textwidth}
+    \small
+    \[
+      \min_{U,V} \sum_{(u,i) \in \Omega} \big( r_{ui} - \mathbf{u}_u^\top \mathbf{v}_i \big)^2
+    \]
+    \[
+      + \lambda \Big( \sum_u \lVert \mathbf{u}_u \rVert^2 + \sum_i \lVert \mathbf{v}_i \rVert^2 \Big)
+    \]
+    \begin{itemize}
+      \item $\Omega$: các ô đã biết; $\lambda$: điều chuẩn (regularization) chống quá khớp (overfitting).
+      \item $k$ (\texttt{rank}) lớn: biểu diễn tốt hơn nhưng dễ quá khớp và tốn tính toán hơn.
+    \end{itemize}
+  \end{columns}
+  \note{0:50. Giải thích bằng ví dụ: một chiều có thể ứng với ``phim hành động'', một chiều ``phim cho trẻ em''.}
+\end{frame}
+
+\begin{frame}{SGD hay ALS?}
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \textbf{Stochastic Gradient Descent}
+    \begin{itemize}
+      \item Duyệt từng điểm $r_{ui}$, cập nhật $\mathbf{u}_u, \mathbf{v}_i$ theo gradient.
+      \item Đơn giản, hội tụ nhanh trên một máy.
+      \item Các cập nhật phụ thuộc lẫn nhau $\Rightarrow$ khó song song hóa (parallelization); cần chọn tốc độ học (learning rate).
+    \end{itemize}
+    \column{0.48\textwidth}
+    \textbf{Alternating Least Squares}
+    \begin{itemize}
+      \item Hàm mục tiêu (objective function) lồi theo $U$ khi cố định $V$ (và ngược lại).
+      \item Luân phiên: cố định $V$ giải $U$, cố định $U$ giải $V$.
+      \item Mỗi vector có \textbf{nghiệm đóng} (closed form solution):
+        \[ \mathbf{u}_u = \big( V_u^\top V_u + \lambda I \big)^{-1} V_u^\top \mathbf{r}_u \]
+      \item Các $\mathbf{u}_u$ \textbf{độc lập nhau} $\Rightarrow$ song song hóa hoàn toàn; không có tốc độ học.
+    \end{itemize}
+  \end{columns}
+  \medskip
+  \centering{\small Chi phí mỗi vector: dựng ma trận $k \times k$ rồi giải hệ $O(k^3)$ $\Rightarrow$ \texttt{rank} tăng thì thời gian tăng nhanh.}
+  \note{0:50. ALS là lựa chọn của Spark MLlib chính vì tính song song này.}
+\end{frame}
+
+\begin{frame}{ALS phân tán trong Spark MLlib}
+  \begin{columns}[c]
+    \column{0.47\textwidth}
+    \centering
+    \begin{tikzpicture}[node distance=3mm]
+      \foreach \i in {1,2,3} {
+        \node[sbox, fill=orange!12, draw=orange!70!black, minimum width=16mm] (ub\i) at (0,-\i*0.95) {user block \i};
+        \node[sbox, fill=green!10, draw=green!45!black, minimum width=16mm] (ib\i) at (3.4,-\i*0.95) {item block \i};
+      }
+      \draw[sarr] (ub1) -- (ib1); \draw[sarr] (ub1) -- (ib2);
+      \draw[sarr] (ub2) -- (ib2); \draw[sarr] (ub3) -- (ib1); \draw[sarr] (ub3) -- (ib3);
+      \node[font=\tiny, align=center] at (1.7,-3.6) {chỉ gửi vector $\mathbf{u}_u$ tới khối sản phẩm\\mà người dùng $u$ đã chấm (out block)};
+    \end{tikzpicture}
+    \column{0.5\textwidth}
+    \small
+    \begin{itemize}
+      \item Chia người dùng và sản phẩm thành các \textbf{khối}; mỗi khối là một phân vùng (partition).
+      \item Dựng sẵn \emph{in block} / \emph{out block}: biết khối nào cần vector nào $\Rightarrow$ mỗi vòng chỉ shuffle phần cần thiết.
+      \item Mỗi nửa vòng lặp: gửi factor qua shuffle $\rightarrow$ mỗi khối giải các hệ $k \times k$ của mình.
+      \item Nhiều vòng lặp $\Rightarrow$ lineage dài: \texttt{checkpointInterval} ghi factor xuống đĩa, cắt lineage và cho phép xóa shuffle cũ.
+      \item \texttt{coldStartStrategy="drop"}: bỏ dự đoán NaN của người dùng / sản phẩm chưa thấy khi huấn luyện.
+    \end{itemize}
+  \end{columns}
+  \note{1:00. Shuffle factor giữa các khối là chi phí chính của ALS phân tán; tỉ lệ với rank.}
+\end{frame}
+
+\begin{frame}{ALS cho phản hồi ngầm (implicit feedback)}
+  \begin{itemize}
+    \item Dữ liệu ngầm (lượt xem, số lần nghe) không có điểm ``không thích''; ô trống không có nghĩa là ghét.
+    \item Hu, Koren \& Volinsky (2008): tách \textbf{sở thích} và \textbf{độ tin cậy}
+      \[
+        p_{ui} = \begin{cases} 1 & r_{ui} > 0 \\ 0 & r_{ui} = 0 \end{cases}
+        \qquad c_{ui} = 1 + \alpha\, r_{ui}
+      \]
+      \[
+        \min_{U,V} \sum_{u,i} c_{ui} \big( p_{ui} - \mathbf{u}_u^\top \mathbf{v}_i \big)^2 + \lambda \big( \lVert U \rVert^2 + \lVert V \rVert^2 \big)
+      \]
+    \item Tổng chạy trên \emph{mọi} cặp $(u,i)$, nhưng ALS vẫn hiệu quả nhờ tách $V^\top C_u V = V^\top V + V^\top (C_u - I) V$, trong đó $V^\top V$ tính một lần cho mọi người dùng.
+    \item Trong Spark MLlib: \texttt{ALS(implicitPrefs=True, alpha=...)}.
+  \end{itemize}
+  \note{0:50. Phần lớn hệ thống thực tế (thương mại điện tử, nhạc) dùng phản hồi ngầm.}
+\end{frame}
+
+\begin{frame}{Cold start và thiên lệch độ phổ biến}
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \textbf{Cold start}: người dùng / sản phẩm mới chưa có vector.
+    \begin{itemize}
+      \item Gợi ý phổ biến có trọng số Bayes:
+        \[ WR_i = \tfrac{v_i}{v_i + m} R_i + \tfrac{m}{v_i + m} C \]
+        phim ít lượt đánh giá bị kéo về trung bình chung $C$.
+      \item Dùng đặc trưng nội dung (mô hình lai).
+      \item \emph{Fold in}: giải nhanh $\mathbf{u}_{new}$ từ vài lượt đánh giá đầu, giữ nguyên $V$.
+    \end{itemize}
+    \column{0.48\textwidth}
+    \textbf{Thiên lệch khi xếp hạng}
+    \begin{itemize}
+      \item Mô hình tối ưu RMSE không nhất thiết xếp hạng tốt (Cremonesi et al., 2010).
+      \item Sản phẩm rất ít đánh giá có vector ít bị ràng buộc $\Rightarrow$ điểm dự đoán dễ cao bất thường, chiếm đầu Top N.
+      \item Cách xử lý thường gặp: ngưỡng số lượt đánh giá tối thiểu cho ứng viên, điều chuẩn theo tần suất, hoặc tối ưu trực tiếp cho xếp hạng.
+      \item Baseline ``phổ biến nhất'' thường rất mạnh: luôn phải so với nó.
+    \end{itemize}
+  \end{columns}
+  \note{0:50. Đây là bài học thực tế quan trọng khi đưa ALS vào sản phẩm.}
+\end{frame}
+
+\begin{frame}{Đánh giá hệ thống gợi ý}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Độ chính xác dự đoán điểm}
+    \[ \mathrm{RMSE} = \sqrt{\tfrac{1}{|\mathcal{T}|} \textstyle\sum (r_{ui} - \hat r_{ui})^2} \]
+    \textbf{Độ đo xếp hạng (ranking metrics) Top K} (sát trải nghiệm người dùng hơn)
+    \begin{itemize}
+      \item Precision@K, Recall@K
+      \item MAP@K
+      \item NDCG@K: thưởng nhiều hơn cho sản phẩm đúng ở vị trí cao
+        \[ \mathrm{DCG@K} = \textstyle\sum_{j=1}^{K} \frac{\mathrm{rel}_j}{\log_2(j+1)} \]
+    \end{itemize}
+    \column{0.47\textwidth}
+    \textbf{Giao thức đánh giá offline}
+    \begin{itemize}
+      \item Chia train / validation / test; chọn siêu tham số (hyperparameter) trên validation, \emph{không} trên test.
+      \item Chia \textbf{ngẫu nhiên} dễ hơn chia \textbf{theo thời gian} (dự đoán tương lai từ quá khứ).
+      \item Loại sản phẩm người dùng đã xem trong train khỏi danh sách gợi ý.
+      \item Ngoài độ chính xác: độ phủ (coverage) danh mục, độ đa dạng (diversity), độ mới.
+    \end{itemize}
+  \end{columns}
+  \note{1:00. Nhấn mạnh: RMSE thấp không bảo đảm Top N tốt; cần cả hai loại độ đo.}
+\end{frame}
