@@ -7,15 +7,19 @@
 
 \title[Gợi ý phim với Spark ALS]{Hệ thống Gợi ý Phim Quy mô lớn với Spark MLlib ALS\\
   \& Đánh giá Hiệu năng Phân tán trên MovieLens 32M}
-\subtitle{Bài tập lớn môn Dữ liệu lớn (CO5135) -- Nhóm 261\_01}
+\subtitle{Bài tập lớn môn Dữ liệu lớn (CO5135), Nhóm 261\_01}
 \author[N. T. Lộc, N. Đ. N. Quang, N. V. Tâm]{%
-  Nguyễn Thanh Lộc \,--\, 2311958 \quad
-  Nguyễn Đinh Nhật Quang \,--\, 2470068 \quad
-  Nguyễn Văn Tâm \,--\, 2570358}
-\supervisor{GVHD: GS.TS Thoại Nam \,--\, TS. Lê Thanh Vân}
+  \renewcommand{\arraystretch}{1.1}%
+  \begin{tabular}{@{}l l@{}}
+    \textbf{Sinh viên thực hiện} & \textbf{MSSV} \\
+    Nguyễn Thanh Lộc       & 2311958 \\
+    Nguyễn Đinh Nhật Quang & 2470068 \\
+    Nguyễn Văn Tâm         & 2570358
+  \end{tabular}}
+\supervisor{GVHD: GS.TS Thoại Nam, TS. Lê Thanh Vân}
 \institute[HCMUT]{%
   Khoa Khoa học và Kỹ thuật Máy tính\\
-  Trường Đại học Bách khoa \,--\, ĐHQG TP.HCM}
+  Trường Đại học Bách khoa, ĐHQG TP.HCM}
 \date{12/2026}
 
 \begin{document}
@@ -38,11 +42,11 @@
 
 \begin{frame}{Kết quả đạt được}
   \begin{itemize}
-    \item Pipeline đầu-cuối chạy bằng một lệnh: CSV $\rightarrow$ Parquet Data Lake $\rightarrow$
-      Spark ALS $\rightarrow$ Top-N, cold-start $\rightarrow$ HPC Benchmark.
+    \item Pipeline đầu cuối chạy bằng một lệnh: CSV $\rightarrow$ Parquet Data Lake $\rightarrow$
+      Spark ALS $\rightarrow$ Top N, cold start $\rightarrow$ HPC Benchmark.
     \item Bảng số chính so với mục tiêu: \todo{RMSE, NDCG@10 so với baseline (metrics.json);
       thời gian huấn luyện 32M dòng; Speedup và Efficiency ở 4 nhân (benchmark\_results.csv).}
-    \item Bài học: \todo{2--3 ý, ví dụ phần tuần tự (I/O, driver, shuffle) giới hạn Speedup theo
+    \item Bài học: \todo{2 đến 3 ý, ví dụ phần tuần tự (I/O, driver, shuffle) giới hạn Speedup theo
       Amdahl; Parquet và schema tường minh giúp chạy được 32M dòng mà không OOM; cá nhân hóa của ALS
       vượt hẳn baseline phổ biến.}
   \end{itemize}
@@ -62,8 +66,8 @@
     \textbf{Hướng phát triển}
     \begin{itemize}
       \item Chạy trên cụm Spark nhiều máy (Standalone, YARN, Databricks)
-      \item Mô hình lai / ALS phản hồi ngầm khai thác tags và thể loại
-      \item Gợi ý nhanh cho user mới theo cụm phim K-Means hoặc fold-in
+      \item Mô hình lai / ALS phản hồi ngầm (implicit feedback) khai thác tags và thể loại
+      \item Gợi ý nhanh cho user mới theo cụm phim KMeans hoặc fold in
     \end{itemize}
   \end{columns}
   \note{Tính trong 0:45 phần kết. Lộc trình bày.}

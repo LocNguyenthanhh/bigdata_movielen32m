@@ -18,17 +18,17 @@
   \node[store, right=of etl] (lake) {Parquet Data Lake\\snappy, phân hoạch\\theo \texttt{year}};
 
   % (3) HPC, hàng trên bên phải
-  \node[box, right=12mm of lake] (bench) {HPC Benchmark\\cores 1 / 2 / 4\\dữ liệu 5--100\%};
+  \node[box, right=12mm of lake] (bench) {HPC Benchmark\\cores 1 / 2 / 4\\dữ liệu 5\% đến 100\%};
   \node[outbox, right=of bench] (plots) {\texttt{benchmark\_}\\\texttt{results.csv}\\biểu đồ Speedup};
 
   % (2) Mô hình, hai hàng dưới
   \node[box, below=13mm of lake] (als) {Spark MLlib ALS\\tuning\\checkpoint};
-  \node[box, left=of als] (eval) {Đánh giá\\RMSE, P@K, NDCG@K\\cold-start};
-  \node[box, right=12mm of als] (topn) {Top-N\\lọc \texttt{left\_anti}};
+  \node[box, left=of als] (eval) {Đánh giá\\RMSE, P@K, NDCG@K\\cold start};
+  \node[box, right=12mm of als] (topn) {Top N\\lọc \texttt{left\_anti}};
   \node[outbox, right=of topn] (demo) {Demo Streamlit\\tra cứu\\theo User ID};
   \node[outbox, below=of eval] (metrics) {\texttt{metrics.json}\\\texttt{tuning\_}\\\texttt{results.csv}};
-  \node[box, below=of als] (pop) {Bayesian\\Popularity\\(cold-start)};
-  \node[box, below=of topn] (km) {K-Means\\trên itemFactors\\(mở rộng)};
+  \node[box, below=of als] (pop) {Bayesian\\Popularity\\(cold start)};
+  \node[box, below=of topn] (km) {KMeans\\trên itemFactors\\(mở rộng)};
 
   \draw[arr] (csv) -- (etl);
   \draw[arr] (etl) -- (lake);

@@ -115,6 +115,9 @@ bigdata_movielen32m/
 │
 ├── reports/                           # TÀI LIỆU & BÁO CÁO MÔN HỌC (LỘC CHỦ TRÌ)
 │   ├── slide_intro_3pages.pdf         # Slide giới thiệu đề tài 3 trang (Topic, Data source, Problems)
+│   ├── miniproject-report/            # Báo cáo cuối kỳ (LaTeX) của mini-project
+│   ├── miniproject-slides/            # Slide trình bày mini-project (kết quả nhóm làm được)
+│   ├── seminar-slides/                # Slide SEMINAR về chủ đề (khác slide mini-project)
 │   ├── project_plan.md                # Kế hoạch triển khai chi tiết & phân công công việc
 │   ├── project_structure.txt          # Sơ đồ thiết kế cây thư mục gốc
 │   └── figures/                       # Biểu đồ thực nghiệm & sơ đồ kiến trúc phục vụ báo cáo
@@ -221,3 +224,18 @@ streamlit run src/demo/app_demo.py
 | **Nguyễn Đinh Nhật Quang** (`2470068`) | **Data Engineering & EDA**: Tự động tải dữ liệu, xây dựng PySpark ETL chuyển đổi CSV sang Parquet phân hoạch theo năm, phân tích khám phá dữ liệu (EDA). | `src/etl/`, `src/common/`, `notebooks/01_eda_movielens.ipynb` |
 | **Nguyễn Văn Tâm** (`2570358`) | **Spark MLlib Modeling**: Huấn luyện mô hình lọc cộng tác ALS, đánh giá RMSE/NDCG@K, xử lý Cold-start, sinh gợi ý Top-N và phân cụm K-Means trên `itemFactors`. | `src/ml/`, `notebooks/02_clustering_bonus.ipynb` |
 | **Nguyễn Thanh Lộc** (`2311958`) | **HPC Benchmarking & Lead Report**: Đo đạc Speedup (Định luật Amdahl) & Data Scalability, vẽ biểu đồ tự động, xây dựng ứng dụng Demo và chủ trì Báo cáo/Slide. | `src/benchmarks/`, `src/demo/`, `reports/`, `run_pipeline.py` |
+
+---
+
+## 📑 7. Tài liệu nộp
+
+| Hạng mục | Vị trí / Link |
+| :--- | :--- |
+| Báo cáo mini-project | [`reports/miniproject-report/`](reports/miniproject-report/) (build `main.pdf` bằng `make`) |
+| Slide mini-project | [`reports/miniproject-slides/`](reports/miniproject-slides/) |
+| Video trình bày mini-project | _(dán link sau khi quay)_ |
+| Slide seminar *(khác slide mini-project)* | [`reports/seminar-slides/`](reports/seminar-slides/) |
+| Video trình bày seminar *(khác video mini-project)* | _(dán link sau khi quay)_ |
+
+* **Slide mini-project** báo cáo việc nhóm đã làm: pipeline, cài đặt, kết quả thực nghiệm trên MovieLens 32M, demo.
+* **Slide seminar** có chủ đề **khác các bài giảng** và lấy từ mini project: *ALS phân tán trên Apache Spark: thuật toán, tầng dữ liệu và đánh giá hiệu năng*. Seminar không có nội dung trùng bài giảng; gồm DataFrame, Catalyst, AQE, shuffle, Parquet, checkpoint, ALS WR, ALS theo khối trong Spark MLlib, ALS cho phản hồi ngầm, NDCG, Amdahl, Gustafson, Karp Flatt và giao thức đo tái lập. Chi tiết trong [`reports/seminar-slides/README.md`](reports/seminar-slides/README.md).

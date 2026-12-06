@@ -1,11 +1,11 @@
 \chapter{Thực nghiệm và đánh giá}
 \label{chap:danh_gia}
 
-Các thực nghiệm được đặt tên E0--E4. Mọi con số thực nghiệm trong chương này được trích trực tiếp từ các tệp đầu ra của pipeline (\texttt{data/output/etl\_stats.json}, \texttt{io\_benchmark.json}, \texttt{tuning\_results.csv}, \texttt{metrics.json}, \texttt{benchmark\_results.csv}) và biểu đồ tự sinh trong \texttt{reports/figures/}.
+Các thực nghiệm được đặt tên E0 đến E4. Mọi con số thực nghiệm trong chương này được trích trực tiếp từ các tệp đầu ra của pipeline (\texttt{data/output/etl\_stats.json}, \texttt{io\_benchmark.json}, \texttt{tuning\_results.csv}, \texttt{metrics.json}, \texttt{benchmark\_results.csv}) và biểu đồ tự sinh trong \texttt{reports/figures/}.
 
 \section{Môi trường và giao thức đo thực nghiệm}
 \label{sec:moi_truong}
-Các thực nghiệm được tiến hành ở chế độ cục bộ (\texttt{local[*]} và \texttt{local[p]}) nhằm cô lập chi phí mạng liên nút và đánh giá trực tiếp khả năng song song hóa đa nhân của Spark \gls{als}. Bảng~\ref{tab:env} tóm tắt cấu hình phần cứng, phần mềm và giao thức kiểm soát sai số đo (\emph{warm-up}, lặp nhiều lần, cô lập phiên Spark).
+Các thực nghiệm được tiến hành ở chế độ cục bộ (\texttt{local[*]} và \texttt{local[p]}) nhằm cô lập chi phí mạng liên nút và đánh giá trực tiếp khả năng song song hóa (parallelization) đa nhân của Spark \gls{als}. Bảng~\ref{tab:env} tóm tắt cấu hình phần cứng, phần mềm và giao thức kiểm soát sai số đo (\emph{warm up}, lặp nhiều lần, cô lập phiên Spark).
 
 \begin{table}[H]
 \centering
@@ -20,31 +20,31 @@ Vi xử lý (CPU) & \dy{(Lộc) Ghi tên CPU, số nhân vật lý / luồng log
 Bộ nhớ (RAM) & \dy{(Lộc) Ghi tổng RAM}; cấu hình Driver/Executor: \SI{4}{\giga\byte} (\texttt{dev}), \SI{8}{\giga\byte} (\texttt{prod}) \\
 Môi trường thực thi & Python 3.10/3.11, PySpark 3.5.3, Java OpenJDK 17 (Spark 3.5 yêu cầu JDK $\le 17$, tránh lỗi SecurityManager trên JDK $\ge 22$) \\
 Tối ưu hóa Spark & \texttt{KryoSerializer}, \gls{aqe}, \texttt{checkpointInterval = 5}, múi giờ \texttt{UTC} \\
-Giao thức đo E3--E4 & Cô lập \texttt{SparkSession} cho từng \texttt{local[p]}; lấy mẫu băm tất định; \num{1} lượt \emph{warm-up} JVM/JIT + \num{3} lượt đo chính thức (ghi Mean $\pm$ Std) \\
+Giao thức đo E3 và E4 & Cô lập \texttt{SparkSession} cho từng \texttt{local[p]}; lấy mẫu (sampling) băm tất định; \num{1} lượt \emph{warm up} JVM/JIT + \num{3} lượt đo chính thức (ghi Mean $\pm$ Std) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{Tổng hợp các thực nghiệm E0--E4}
+\caption{Tổng hợp các thực nghiệm E0 đến E4}
 \label{tab:experiments}
 \begin{tabularx}{\textwidth}{l X l}
 \toprule
 \textbf{Mã} & \textbf{Nội dung} & \textbf{Đầu ra} \\
 \midrule
-E0 & Hiệu năng I/O và nén dữ liệu: CSV vs. Parquet phân hoạch vs. Pandas giới hạn & \texttt{etl\_stats.json}, \texttt{io\_benchmark.json} \\
-E1 & Tinh chỉnh \texttt{rank} $\times$ \texttt{regParam} trên tập kiểm định & \texttt{tuning\_results.csv} \\
-E2 & Chất lượng gợi ý: RMSE (thô \& cắt ngưỡng), Precision@K, NDCG@K, Coverage; cold-start & \texttt{metrics.json} \\
+E0 & Hiệu năng I/O và nén dữ liệu: CSV vs. Parquet phân hoạch (partitioning) vs. Pandas giới hạn & \texttt{etl\_stats.json}, \texttt{io\_benchmark.json} \\
+E1 & Tinh chỉnh \texttt{rank} $\times$ \texttt{regParam} trên tập kiểm định (validation set) & \texttt{tuning\_results.csv} \\
+E2 & Chất lượng gợi ý: RMSE (thô \& cắt ngưỡng), Precision@K, NDCG@K, Coverage; cold start & \texttt{metrics.json} \\
 E3 & Data Scaling: thời gian I/O, ALS và thông lượng ở \SI{5}{\percent}, \SI{20}{\percent}, \SI{50}{\percent}, \SI{100}{\percent} dữ liệu & \texttt{benchmark\_results.csv} \\
-E4 & Strong Scaling (Speedup, Efficiency, Karp--Flatt $e(p)$) với \texttt{local[1]}, \texttt{local[2]}, \texttt{local[4]} & \texttt{benchmark\_results.csv} \\
+E4 & Strong Scaling (Speedup, Efficiency, Karp Flatt $e(p)$) với \texttt{local[1]}, \texttt{local[2]}, \texttt{local[4]} & \texttt{benchmark\_results.csv} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \section{E0: Hiệu năng I/O và nén dữ liệu}
 \label{sec:e0}
-\dy{(Lộc) Điền từ \texttt{data/output/etl\_stats.json} và \texttt{data/output/io\_benchmark.json} (chạy \texttt{python -m src.benchmarks.benchmark\_etl\_io --env prod}). Nhận xét: tỷ lệ nén CSV $\rightarrow$ Parquet Snappy, tốc độ quét toàn phần và hiệu quả Partition Pruning khi lọc 1 năm, đồng thời đối chiếu đỉnh RAM của Pandas trên 1M--5M dòng (ngoại suy 32M dòng gây \gls{oom} trên máy RAM hạn chế).}
+\dy{(Lộc) Điền từ \texttt{data/output/etl\_stats.json} và \texttt{data/output/io\_benchmark.json} (chạy \texttt{python -m src.benchmarks.benchmark\_etl\_io --env prod}). Nhận xét: tỷ lệ nén CSV $\rightarrow$ Parquet Snappy, tốc độ quét toàn phần và hiệu quả Partition Pruning khi lọc 1 năm, đồng thời đối chiếu đỉnh RAM của Pandas trên 1M đến 5M dòng (ngoại suy 32M dòng gây \gls{oom} trên máy RAM hạn chế).}
 
 \begin{table}[H]
 \centering
@@ -54,12 +54,12 @@ E4 & Strong Scaling (Speedup, Efficiency, Karp--Flatt $e(p)$) với \texttt{loca
 \toprule
 \textbf{Hạng mục đo} & \textbf{Mô tả phép đo} & \textbf{Giá trị đo} & \textbf{Ghi chú} \\
 \midrule
-Dung lượng \gls{csv} thô & \texttt{ratings.csv} + \texttt{movies.csv} & \dy{--} MB & Văn bản không nén \\
-Dung lượng Parquet lake & Nén \texttt{snappy}, phân hoạch theo \texttt{year} & \dy{--} MB & Tỷ lệ nén: \dy{--}$\times$ \\
-Spark đọc \gls{csv} toàn phần & Quét 32M dòng với schema tường minh & \dy{--} s & -- \\
-Spark đọc Parquet toàn phần & Quét 32M dòng từ Data Lake & \dy{--} s & Giảm I/O nhờ cột \\
-Spark Partition Pruning & Lọc \texttt{year = 2020} trên Parquet & \dy{--} s & Bỏ qua phân hoạch khác \\
-Pandas 1M / 5M dòng & Đọc + \texttt{groupby} (đo \texttt{tracemalloc}) & \dy{--} MB / \dy{--} MB & Ngoại suy 32M: \dy{--} MB \\
+Dung lượng \gls{csv} thô & \texttt{ratings.csv} + \texttt{movies.csv} & \dy{\ldots} MB & Văn bản không nén \\
+Dung lượng Parquet lake & Nén \texttt{snappy}, phân hoạch theo \texttt{year} & \dy{\ldots} MB & Tỷ lệ nén: \dy{\ldots}$\times$ \\
+Spark đọc \gls{csv} toàn phần & Quét 32M dòng với schema tường minh & \dy{\ldots} s &  \\
+Spark đọc Parquet toàn phần & Quét 32M dòng từ Data Lake & \dy{\ldots} s & Giảm I/O nhờ cột \\
+Spark Partition Pruning & Lọc \texttt{year = 2020} trên Parquet & \dy{\ldots} s & Bỏ qua phân hoạch khác \\
+Pandas 1M / 5M dòng & Đọc + \texttt{groupby} (đo \texttt{tracemalloc}) & \dy{\ldots} MB / \dy{\ldots} MB & Ngoại suy 32M: \dy{\ldots} MB \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -76,12 +76,12 @@ Pandas 1M / 5M dòng & Đọc + \texttt{groupby} (đo \texttt{tracemalloc}) & \d
 \toprule
 \texttt{rank} & \texttt{regParam} & RMSE kiểm định & Thời gian huấn luyện (s) \\
 \midrule
-10 & 0,01 & \dy{--} & \dy{--} \\
-10 & 0,1  & \dy{--} & \dy{--} \\
-20 & 0,01 & \dy{--} & \dy{--} \\
-20 & 0,1  & \dy{--} & \dy{--} \\
-50 & 0,01 & \dy{--} & \dy{--} \\
-50 & 0,1  & \dy{--} & \dy{--} \\
+10 & 0,01 & \dy{\ldots} & \dy{\ldots} \\
+10 & 0,1  & \dy{\ldots} & \dy{\ldots} \\
+20 & 0,01 & \dy{\ldots} & \dy{\ldots} \\
+20 & 0,1  & \dy{\ldots} & \dy{\ldots} \\
+50 & 0,01 & \dy{\ldots} & \dy{\ldots} \\
+50 & 0,1  & \dy{\ldots} & \dy{\ldots} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -98,18 +98,18 @@ Pandas 1M / 5M dòng & Đọc + \texttt{groupby} (đo \texttt{tracemalloc}) & \d
 \toprule
 \textbf{Phương pháp} & \textbf{RMSE} & \textbf{P@10} & \textbf{NDCG@10} & \textbf{P@20} & \textbf{NDCG@20} & \textbf{Coverage} \\
 \midrule
-Bayesian Popularity & -- & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{--} \\
-ALS thô             & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{--} \\
-ALS có lọc          & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{--} \\
+Bayesian Popularity &  & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} \\
+ALS thô             & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} \\
+ALS có lọc          & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Phân tích cold-start}
+\subsection{Phân tích cold start}
 \dy{(Tâm) Từ khóa cold\_start trong metrics.json: tỉ lệ dòng test có user/phim mới, số user mới; RMSE của dự phòng Bayes so với trung bình toàn cục trên các dòng này. Nhận xét sự khác biệt giữa chia ngẫu nhiên và chia theo thời gian (\texttt{split\_strategy = temporal}).}
 
 \subsection{Phân cụm phim (mở rộng)}
-\dy{(Tâm) Chèn hình kmeans\_choose\_k.png và kmeans\_pca\_clusters.png do notebook 02 sinh ra; bảng 3--4 cụm tiêu biểu với thể loại nổi bật và phim mẫu.}
+\dy{(Tâm) Chèn hình kmeans\_choose\_k.png và kmeans\_pca\_clusters.png do notebook 02 sinh ra; bảng 3 đến 4 cụm tiêu biểu với thể loại nổi bật và phim mẫu.}
 
 \begin{figure}[H]
 \centering
@@ -121,7 +121,7 @@ ALS có lọc          & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{-
 
 \section{E3: Khả năng mở rộng theo kích thước dữ liệu}
 \label{sec:e3}
-Thực nghiệm E3 đánh giá khả năng mở rộng theo quy mô dữ liệu (Data Scalability) từ tệp \texttt{data/output/benchmark\_results.csv} (\texttt{benchmark\_type = scaling}). Tập \texttt{ratings} được lọc bằng hàm băm tất định qua bốn mốc \SI{5}{\percent}, \SI{20}{\percent}, \SI{50}{\percent} và \SI{100}{\percent} (\num{32000204} bản ghi), mỗi mốc đo lặp lại nhiều lần sau bước \emph{warm-up}.
+Thực nghiệm E3 đánh giá khả năng mở rộng theo quy mô dữ liệu (Data Scalability) từ tệp \texttt{data/output/benchmark\_results.csv} (\texttt{benchmark\_type = scaling}). Tập \texttt{ratings} được lọc bằng hàm băm (hash function) tất định qua bốn mốc \SI{5}{\percent}, \SI{20}{\percent}, \SI{50}{\percent} và \SI{100}{\percent} (\num{32000204} bản ghi), mỗi mốc đo lặp lại nhiều lần sau bước \emph{warm up}.
 
 \begin{table}[H]
 \centering
@@ -131,10 +131,10 @@ Thực nghiệm E3 đánh giá khả năng mở rộng theo quy mô dữ liệu 
 \toprule
 \textbf{Tỷ lệ mẫu} & \textbf{Số bản ghi} & \textbf{$T_{\text{I/O}}$ (s)} & \textbf{$T_{\text{ALS}}$ (s)} & \textbf{$T_{\text{tổng}} \pm \sigma$ (s)} & \textbf{Thông lượng (rec/s)} \\
 \midrule
-\SI{5}{\percent}   & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{--} \\
-\SI{20}{\percent}  & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{--} \\
-\SI{50}{\percent}  & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{--} \\
-\SI{100}{\percent} & \num{32000204} & \dy{--} & \dy{--} & \dy{--} & \dy{--} \\
+\SI{5}{\percent}   & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} \\
+\SI{20}{\percent}  & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} \\
+\SI{50}{\percent}  & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} \\
+\SI{100}{\percent} & \num{32000204} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -149,21 +149,21 @@ Thực nghiệm E3 đánh giá khả năng mở rộng theo quy mô dữ liệu 
 \label{fig:e3_scaling}
 \end{figure}
 
-\section{E4: Speedup, Efficiency và Chỉ số Karp--Flatt}
+\section{E4: Speedup, Efficiency và Chỉ số Karp Flatt}
 \label{sec:e4}
-Thực nghiệm E4 cố định quy mô dữ liệu (\emph{strong scaling}) bằng phép lọc băm tất định để mọi cấu hình \texttt{local[p]} xử lý chính xác cùng tập bản ghi, chạy \emph{warm-up} trước khi lấy trung bình $\pm$ độ lệch chuẩn qua các lần đo lặp. Từ thời gian trung bình $T_p$ và hệ số tăng tốc $S_p = T_1 / T_p$, giá trị $e(p) = \frac{1/S_p - 1/p}{1 - 1/p}$ (Mục~\ref{sec:amdahl}) cho phép tách bạch phần tuần tự cố định và chi phí đồng bộ/shuffle tăng thêm theo $p$~\cite{karp1990flatt}.
+Thực nghiệm E4 cố định quy mô dữ liệu (\emph{strong scaling}) bằng phép lọc băm tất định để mọi cấu hình \texttt{local[p]} xử lý chính xác cùng tập bản ghi, chạy \emph{warm up} trước khi lấy trung bình $\pm$ độ lệch chuẩn qua các lần đo lặp. Từ thời gian trung bình $T_p$ và hệ số tăng tốc $S_p = T_1 / T_p$, giá trị $e(p) = \frac{1/S_p - 1/p}{1 - 1/p}$ (Mục~\ref{sec:amdahl}) cho phép tách bạch phần tuần tự cố định và chi phí đồng bộ/shuffle tăng thêm theo $p$~\cite{karp1990flatt}.
 
 \begin{table}[H]
 \centering
-\caption{Tăng tốc ($S_p$), hiệu suất ($E_p$) và chỉ số Karp--Flatt $e(p)$ theo số nhân}
+\caption{Tăng tốc ($S_p$), hiệu suất ($E_p$) và chỉ số Karp Flatt $e(p)$ theo số nhân}
 \label{tab:e4}
 \begin{tabular}{c c c c c c c}
 \toprule
 \textbf{Số nhân $p$} & \textbf{$T_{\text{I/O}}$ (s)} & \textbf{$T_{\text{ALS}}$ (s)} & \textbf{$T_p \pm \sigma$ (s)} & \textbf{$S_p$} & \textbf{$E_p$} & \textbf{$e(p)$} \\
 \midrule
-1 & \dy{--} & \dy{--} & \dy{--} & 1,000 & 1,000 & -- \\
-2 & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{--} \\
-4 & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{--} & \dy{--} \\
+1 & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & 1,000 & 1,000 &  \\
+2 & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} \\
+4 & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} & \dy{\ldots} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -182,7 +182,7 @@ Thực nghiệm E4 cố định quy mô dữ liệu (\emph{strong scaling}) bằ
 \centering
 \figph{parallel_efficiency.png}
 \vspace{5mm}
-\caption[E4: Phân rã thời gian và hiệu suất song song]{E4: phân rã thời gian I/O tuần tự so với \gls{als} song song, hiệu suất $E_p$ và chỉ số Karp--Flatt $e(p)$.}
+\caption[E4: Phân rã thời gian và hiệu suất song song]{E4: phân rã thời gian I/O tuần tự so với \gls{als} song song, hiệu suất $E_p$ và chỉ số Karp Flatt $e(p)$.}
 \label{fig:e4_efficiency}
 \end{figure}
 
@@ -197,12 +197,12 @@ Nhằm đặt kết quả thực nghiệm trong bối cảnh học thuật, Bả
 \footnotesize
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.18\textwidth} >{\raggedright\arraybackslash}p{0.25\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
 \toprule
-\textbf{Nghiên cứu / Khung} & \textbf{Mốc tham chiếu} & \textbf{Kết quả của nhóm (E1--E4)} & \textbf{Lưu ý khi đối chiếu} \\
+\textbf{Nghiên cứu / Khung} & \textbf{Mốc tham chiếu} & \textbf{Kết quả của nhóm (E1 đến E4)} & \textbf{Lưu ý khi đối chiếu} \\
 \midrule
-Microsoft RecSys~\cite{graham2019recommenders} & ML-10M / 20M (Spark ALS): RMSE $\approx \num{0,78}$--\num{0,82}; NDCG@10 $\approx \num{0,05}$--\num{0,11} & \dy{RMSE = --; NDCG@10 = -- (ALS có lọc)} & ML-32M có số phim gấp $>3\times$ ML-20M; tỷ lệ chia khác nhau (80/20 vs. 75/25). \\
-Zhou và cs.~\cite{zhou2008als} & Netflix Prize (ALS-WR): chi phí giao tiếp $< \SI{5}{\percent}$ trên 30 CPU & \dy{Speedup $S_4 = \text{--}$, $e(4) = \text{--}$} & Chế độ \texttt{local[p]} dùng chung bộ nhớ và bus RAM nên chi phí giao tiếp và nghẽn băng thông bộ nhớ khác cụm mạng rời. \\
-Winlaw và cs.~\cite{winlaw2015als} & ML-20M trên Spark (256 nhân): ALS chuẩn hội tụ chậm hơn ALS-NCG ở độ chính xác cao & \dy{Thời gian ALS 32M = -- s} & Đề tài giữ nguyên Spark MLlib ALS chuẩn để đánh giá pipeline và tuning thực tế. \\
-Cremonesi và cs.~\cite{cremonesi2010topn} & Khoảng cách giữa tối ưu RMSE và Top-N Ranking & \dy{ALS thô vs. ALS có lọc (P@10, NDCG@10)} & Khớp hiện tượng: ALS thô đẩy phim ít lượt chấm lên đầu, lọc phân vị 90\% cải thiện mạnh NDCG@10. \\
+Microsoft RecSys~\cite{graham2019recommenders} & ML-10M / 20M (Spark ALS): RMSE $\approx \num{0,78}$ đến \num{0,82}; NDCG@10 $\approx \num{0,05}$ đến \num{0,11} & \dy{RMSE = \ldots; NDCG@10 = \ldots (ALS có lọc)} & ML-32M có số phim gấp $>3\times$ ML-20M; tỷ lệ chia khác nhau (80/20 vs. 75/25). \\
+Zhou và cs.~\cite{zhou2008als} & Netflix Prize (ALS-WR): chi phí giao tiếp $< \SI{5}{\percent}$ trên 30 CPU & \dy{Speedup $S_4 = \ldots$, $e(4) = \ldots$} & Chế độ \texttt{local[p]} dùng chung bộ nhớ và bus RAM nên chi phí giao tiếp và nghẽn băng thông bộ nhớ khác cụm mạng rời. \\
+Winlaw và cs.~\cite{winlaw2015als} & ML-20M trên Spark (256 nhân): ALS chuẩn hội tụ chậm hơn ALS-NCG ở độ chính xác cao & \dy{Thời gian ALS 32M = \ldots{} s} & Đề tài giữ nguyên Spark MLlib ALS chuẩn để đánh giá pipeline và tuning thực tế. \\
+Cremonesi và cs.~\cite{cremonesi2010topn} & Khoảng cách giữa tối ưu RMSE và Top N Ranking & \dy{ALS thô vs. ALS có lọc (P@10, NDCG@10)} & Khớp hiện tượng: ALS thô đẩy phim ít lượt chấm lên đầu, lọc phân vị 90\% cải thiện mạnh NDCG@10. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -212,13 +212,13 @@ Cremonesi và cs.~\cite{cremonesi2010topn} & Khoảng cách giữa tối ưu RMS
 \begin{itemize}
     \item \textbf{Tính hợp lệ nội tại (Internal Validity)}:
     \begin{itemize}
-        \item \emph{Bộ nhớ đệm hệ điều hành và JIT của JVM}: các lần chạy kế tiếp được hưởng lợi từ OS page cache và biên dịch JIT. Nhóm giảm thiểu sai lệch bằng \num{1} lượt \emph{warm-up} trước khi đo lặp \num{3} lần lấy Mean $\pm$ Std, đồng thời cô lập hoàn toàn \texttt{SparkSession} giữa các cấu hình \texttt{local[p]}.
-        \item \emph{Tính tất định khi lấy mẫu}: phép \texttt{sample()} mặc định phụ thuộc thứ tự phân vùng; nhóm thay bằng phép lọc băm tất định trong E3--E4 để bảo đảm mọi cấu hình nhân chạy trên đúng cùng tập bản ghi.
+        \item \emph{Bộ nhớ đệm (cache) hệ điều hành và JIT của JVM}: các lần chạy kế tiếp được hưởng lợi từ OS page cache và biên dịch JIT. Nhóm giảm thiểu sai lệch bằng \num{1} lượt \emph{warm up} trước khi đo lặp \num{3} lần lấy Mean $\pm$ Std, đồng thời cô lập hoàn toàn \texttt{SparkSession} giữa các cấu hình \texttt{local[p]}.
+        \item \emph{Tính tất định khi lấy mẫu}: phép \texttt{sample()} mặc định phụ thuộc thứ tự phân vùng (partition); nhóm thay bằng phép lọc băm tất định trong E3 và E4 để bảo đảm mọi cấu hình nhân chạy trên đúng cùng tập bản ghi.
     \end{itemize}
     \item \textbf{Tính hợp lệ ngoại suy (External Validity)}:
     \begin{itemize}
         \item \emph{Thực thi một máy (\texttt{local[*]})}: không tồn tại độ trễ mạng liên nút như cụm Yarn/Standalone/Databricks thật, nhưng lại chịu cạnh tranh băng thông bộ nhớ chung và nhiệt độ/xung nhịp CPU (\emph{thermal throttling}) khi dùng tất cả nhân.
-        \item \emph{Chia ngẫu nhiên vs. chia theo thời gian}: MovieLens 32M bảo đảm mỗi người dùng có $\ge 20$ lượt đánh giá, nên chia ngẫu nhiên cho tỷ lệ cold-start rất thấp và có thể rò rỉ thông tin tương lai; pipeline hỗ trợ thêm cờ \texttt{--split-strategy temporal} để kiểm chứng kịch bản dự đoán nhân quả theo thời gian.
+        \item \emph{Chia ngẫu nhiên vs. chia theo thời gian}: MovieLens 32M bảo đảm mỗi người dùng có $\ge 20$ lượt đánh giá, nên chia ngẫu nhiên cho tỷ lệ cold start rất thấp và có thể rò rỉ thông tin tương lai; pipeline hỗ trợ thêm cờ \texttt{--split-strategy temporal} để kiểm chứng kịch bản dự đoán nhân quả theo thời gian.
     \end{itemize}
     \item \textbf{Tính hợp lệ cấu trúc (Construct Validity)}:
     \begin{itemize}

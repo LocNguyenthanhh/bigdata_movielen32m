@@ -1,0 +1,114 @@
+% Slide SEMINAR (khác slide mini project và khác các bài giảng của môn học).
+% Chủ đề lấy từ mini project: ALS phân tán trên Apache Spark; không có nội dung trùng các bài giảng.
+% Khoảng 20 phút, quay thành một video riêng; mỗi thành viên tự quay phần của mình.
+% Build: `make` (latexmk + XeLaTeX). Giao diện dùng chung với ../miniproject-slides/preamble.tex.
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{../miniproject-slides/preamble}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{shapes.geometric,calc,matrix,decorations.pathreplacing}
+\graphicspath{{../figures/}{../miniproject-report/images/}}
+
+% Kiểu khối dùng chung cho các sơ đồ TikZ của seminar
+\tikzset{
+  sbox/.style={draw=bkblue, fill=bkblue!6, rounded corners=2pt, align=center,
+               minimum height=8mm, inner sep=3pt, font=\scriptsize},
+  sstore/.style={sbox, draw=orange!70!black, fill=orange!10},
+  sgreen/.style={sbox, draw=green!45!black, fill=green!8},
+  sarr/.style={-{Stealth[length=2mm]}, thick, gray!70!black},
+}
+
+\title[Seminar: ALS phân tán trên Spark]{ALS Phân tán trên Apache Spark:\\
+  Thuật toán, Tầng Dữ liệu và Đánh giá Hiệu năng}
+\subtitle{Seminar môn Dữ liệu lớn (CO5135), Nhóm 261\_01}
+\author[N. T. Lộc, N. Đ. N. Quang, N. V. Tâm]{%
+  \renewcommand{\arraystretch}{1.1}%
+  \begin{tabular}{@{}l l@{}}
+    \textbf{Sinh viên thực hiện} & \textbf{MSSV} \\
+    Nguyễn Thanh Lộc       & 2311958 \\
+    Nguyễn Đinh Nhật Quang & 2470068 \\
+    Nguyễn Văn Tâm         & 2570358
+  \end{tabular}}
+\supervisor{GVHD: GS.TS Thoại Nam, TS. Lê Thanh Vân}
+\institute[HCMUT]{%
+  Khoa Khoa học và Kỹ thuật Máy tính\\
+  Trường Đại học Bách khoa, ĐHQG TP.HCM}
+\date{12/2026}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+  \note{0:00. Quang giới thiệu nhóm và chủ đề seminar (tính vào thời lượng Phần A).}
+\end{frame}
+
+\begin{frame}{Bài toán của seminar}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+    \textbf{Câu hỏi}
+    \begin{itemize}
+      \item Huấn luyện ALS trên hàng chục triệu lượt đánh giá: dữ liệu nên được lưu và đọc thế nào để Spark xử lý nhanh?
+      \item Spark MLlib thực sự giải ALS ra sao trên nhiều nhân, nhiều nút, và chi phí nằm ở đâu?
+      \item Làm sao đo và giải thích được hiệu năng song song của một job ALS?
+    \end{itemize}
+    \column{0.42\textwidth}
+    \begin{block}{Ba phần}
+      \textbf{A.} Tầng dữ liệu trên Spark\\[2pt]
+      \textbf{B.} ALS phân tán\\[2pt]
+      \textbf{C.} Đánh giá hiệu năng song song
+    \end{block}
+  \end{columns}
+  \medskip
+  {\footnotesize\color{gray} Chủ đề lấy từ kinh nghiệm xây dựng hệ thống gợi ý phim trên MovieLens 32M của nhóm.}
+  \note{0:30. Seminar giải thích vì sao và như thế nào; kết quả đo nằm trong video mini project.}
+\end{frame}
+
+\begin{frame}{Nội dung}
+  \tableofcontents
+  \note{0:10. Lướt nhanh.}
+\end{frame}
+
+\input{parts/a-data-layer}
+\input{parts/b-als}
+\input{parts/c-hpc}
+
+\section{Tổng kết}
+
+\begin{frame}{Tóm tắt}
+  \begin{itemize}
+    \item \textbf{Tầng dữ liệu}: DataFrame và Catalyst tối ưu truy vấn tự động; AQE điều chỉnh kế hoạch theo thống kê thực tế; Parquet cắt giảm I/O; shuffle là chi phí chính cần thiết kế để giảm.
+    \item \textbf{ALS}: điều chuẩn có trọng số theo lượng dữ liệu; tách thành nhiều bài toán hồi quy ridge (ridge regression) độc lập nên khớp với mô hình stage của Spark; MLlib chia khối để chỉ gửi vector cần thiết; checkpoint giữ kế hoạch thực thi ngắn.
+    \item \textbf{Đánh giá gợi ý}: dự đoán đúng điểm số chưa chắc xếp hạng tốt; cần NDCG@K, baseline phổ biến và giao thức không rò rỉ dữ liệu.
+    \item \textbf{Hiệu năng}: Amdahl cho giới hạn, Gustafson cho góc nhìn dữ liệu lớn, Karp Flatt chẩn đoán nguyên nhân; phải đo theo giao thức tái lập.
+  \end{itemize}
+  \note{0:40. Lộc tổng kết một ý cho mỗi phần.}
+\end{frame}
+
+\begin{frame}{Tài liệu tham khảo}
+  \scriptsize
+  \begin{itemize}
+    \item M. Armbrust et al. \emph{Spark SQL: Relational Data Processing in Spark}. SIGMOD, 2015.
+    \item X. Meng et al. \emph{MLlib: Machine Learning in Apache Spark}. JMLR 17(34), 2016.
+    \item Y. Zhou, D. Wilkinson, R. Schreiber, R. Pan. \emph{Large Scale Parallel Collaborative Filtering for the Netflix Prize}. AAIM, 2008.
+    \item Y. Hu, Y. Koren, C. Volinsky. \emph{Collaborative Filtering for Implicit Feedback Datasets}. ICDM, 2008.
+    \item P. Cremonesi, Y. Koren, R. Turrin. \emph{Performance of Recommender Algorithms on Top N Recommendation Tasks}. RecSys, 2010.
+    \item W. Krichene, S. Rendle. \emph{On Sampled Metrics for Item Recommendation}. KDD, 2020.
+    \item K. Järvelin, J. Kekäläinen. \emph{Cumulated Gain Based Evaluation of IR Techniques}. ACM TOIS 20(4), 2002.
+    \item G. M. Amdahl. \emph{Validity of the Single Processor Approach to Achieving Large Scale Computing Capabilities}. AFIPS, 1967.
+    \item J. L. Gustafson. \emph{Reevaluating Amdahl's Law}. Communications of the ACM 31(5), 1988.
+    \item A. H. Karp, H. P. Flatt. \emph{Measuring Parallel Processor Performance}. Communications of the ACM 33(5), 1990.
+    \item Apache Parquet Documentation; Apache Spark Documentation (Adaptive Query Execution).
+  \end{itemize}
+  \note{0:05. Hiện lướt qua.}
+\end{frame}
+
+\begin{frame}[plain]
+  \centering\vfill
+  {\usebeamercolor[fg]{title}\Huge\bfseries Cảm ơn thầy cô đã lắng nghe!\par}
+  \bigskip
+  {\Large Hỏi \& đáp\par}
+  \vfill
+  \note{Tính trong phần tổng kết. Lộc trình bày.}
+\end{frame}
+
+\end{document}
