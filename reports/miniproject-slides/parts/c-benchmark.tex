@@ -11,13 +11,13 @@
   \[
     S_p = \frac{T_1}{T_p}, \quad E_p = \frac{S_p}{p}, \quad
     S_{\text{Amdahl}}(p) = \frac{1}{f + \frac{1-f}{p}}, \quad
-    e(p) = \frac{\frac{1}{S_p} - \frac{1}{p}}{1 - \frac{1}{p}} \text{ (Karp--Flatt)}
+    e(p) = \frac{\frac{1}{S_p} - \frac{1}{p}}{1 - \frac{1}{p}} \text{ (Karp Flatt)}
   \]
   \begin{itemize}
-    \item \textbf{Giao thức chống nhiễu}: cô lập \texttt{SparkSession}, \num{1} warm-up JVM/JIT + \num{3} lần lặp (Mean $\pm$ Std); bật \texttt{KryoSerializer}, AQE, múi giờ UTC, khuyến nghị JDK $\le 17$
+    \item \textbf{Giao thức chống nhiễu}: cô lập \texttt{SparkSession}, \num{1} warm up JVM/JIT + \num{3} lần lặp (Mean $\pm$ Std); bật \texttt{KryoSerializer}, AQE, múi giờ UTC, khuyến nghị JDK $\le 17$
   \end{itemize}
   \todo{Điền cấu hình máy đo thực tế (CPU, RAM, OS, commit/tag).}
-  \note{0:40. Nhấn mạnh giao thức đo chặt chẽ: tách I/O và ALS, có warm-up và lặp 3 lần.}
+  \note{0:40. Nhấn mạnh giao thức đo chặt chẽ: tách I/O và ALS, có warm up và lặp 3 lần.}
 \end{frame}
 
 \begin{frame}{E3: Data Scaling (5\% $\rightarrow$ 100\% MovieLens 32M)}
@@ -28,7 +28,7 @@
   \note{0:40. Đọc biểu đồ 2 trục: thời gian thực thi (có error bar) và thông lượng xử lý.}
 \end{frame}
 
-\begin{frame}{E4: Speedup, Định luật Amdahl \& Chỉ số Karp--Flatt}
+\begin{frame}{E4: Speedup, Định luật Amdahl \& Chỉ số Karp Flatt}
   \begin{columns}[c]
     \column{0.52\textwidth}
     \centering
@@ -39,7 +39,7 @@
       \toprule
       $p$ & $T_p \pm \sigma$ (s) & $S_p$ & $E_p$ & $e(p)$ \\
       \midrule
-      1 & \todo{} & 1,00 & 1,00 & -- \\
+      1 & \todo{} & 1,00 & 1,00 &  \\
       2 & \todo{} & \todo{} & \todo{} & \todo{} \\
       4 & \todo{} & \todo{} & \todo{} & \todo{} \\
       \bottomrule
@@ -48,7 +48,7 @@
     \raggedright\footnotesize
     \todo{Nhận xét xu hướng $e(p)$: ổn định (tuần tự Amdahl) hay tăng nhẹ do shuffle \& đồng bộ rào chắn ALS.}
   \end{columns}
-  \note{0:50. So với đường lý tưởng $S_p = p$ và giới hạn Amdahl; dùng Karp-Flatt $e(p)$ giải thích chi phí giao tiếp.}
+  \note{0:50. So với đường lý tưởng $S_p = p$ và giới hạn Amdahl; dùng Karp Flatt $e(p)$ giải thích chi phí giao tiếp.}
 \end{frame}
 
 \begin{frame}{Hiệu suất song song \& Phân rã thời gian}
@@ -61,10 +61,10 @@
 
 \begin{frame}{Đối chiếu Benchmark \& Demo Streamlit (2 Tab)}
   \begin{itemize}
-    \item \textbf{Đối chiếu tài liệu}: phù hợp xu hướng của Microsoft RecSys (Spark ALS), Zhou và cs. (ALS-WR) và Cremonesi và cs. (ALS lọc cải thiện Top-N).
+    \item \textbf{Đối chiếu tài liệu}: phù hợp xu hướng của Microsoft RecSys (Spark ALS), Zhou và cs. (ALS-WR) và Cremonesi và cs. (ALS lọc cải thiện Top N).
     \item \textbf{Demo trực quan}: \texttt{streamlit run src/demo/app\_demo.py}
     \begin{itemize}
-      \item \textbf{Tab 1}: User có lịch sử $\rightarrow$ đối chiếu \emph{Lịch sử đánh giá cao} vs. \emph{Top-20 gợi ý mới} (lọc thể loại, có bù thiếu heavy-user); User mới $\rightarrow$ \textbf{Bayesian Popularity}.
+      \item \textbf{Tab 1}: User có lịch sử $\rightarrow$ đối chiếu \emph{Lịch sử đánh giá cao} vs. \emph{Top-20 gợi ý mới} (lọc thể loại, có bù thiếu heavy user); User mới $\rightarrow$ \textbf{Bayesian Popularity}.
       \item \textbf{Tab 2}: Dashboard RMSE, bảng đối chiếu Ranking (ALS lọc / ALS thô / Popularity) và 3 biểu đồ HPC.
     \end{itemize}
   \end{itemize}

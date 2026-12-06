@@ -9,8 +9,8 @@
     \item \textbf{Ba bài toán}:
     \begin{enumerate}
       \item Lưu trữ \& tiền xử lý phân tán: PySpark + Apache Parquet
-      \item Lọc cộng tác trên ma trận thưa \& cold-start: Spark MLlib ALS, Top-N
-      \item Đánh giá chất lượng (RMSE, NDCG@K) \& hiệu năng (Data Scaling, Speedup -- Amdahl)
+      \item Lọc cộng tác (collaborative filtering) trên ma trận thưa (sparse matrix) \& cold start: Spark MLlib ALS, Top N
+      \item Đánh giá chất lượng (RMSE, NDCG@K) \& hiệu năng (Data Scaling, Speedup theo định luật Amdahl)
     \end{enumerate}
     \item \textbf{Phạm vi}: Spark \texttt{local[*]} trên một máy hoặc Colab; gợi ý theo lô.
   \end{itemize}
@@ -23,7 +23,7 @@
     \toprule
     \textbf{Tệp} & \textbf{Bản ghi} & \textbf{Trường chính} \\
     \midrule
-    \texttt{ratings.csv} & \num{32000204} & userId, movieId, rating (0,5--5,0), timestamp \\
+    \texttt{ratings.csv} & \num{32000204} & userId, movieId, rating (0,5 đến 5,0), timestamp \\
     \texttt{movies.csv}  & \num{87585}    & movieId, title (kèm năm), genres \\
     \texttt{tags.csv}    & \num{2000072}  & userId, movieId, tag, timestamp \\
     \texttt{links.csv}   & \num{87585}    & movieId, imdbId, tmdbId \\
@@ -36,11 +36,11 @@
       \num{200948} người dùng, $\sim$\SI{1,0}{GB} CSV, ma trận $\approx$ \num{17,6} tỷ ô
     \end{block}
     \column{0.31\textwidth}
-    \begin{block}{Độ thưa}
-      Hơn \SI{99,82}{\percent} ô trống $\Rightarrow$ cần phân rã ma trận phân tán
+    \begin{block}{Độ thưa (sparsity)}
+      Hơn \SI{99,82}{\percent} ô trống $\Rightarrow$ cần phân rã ma trận (matrix factorization) phân tán
     \end{block}
     \column{0.31\textwidth}
-    \begin{block}{Đuôi dài}
+    \begin{block}{Đuôi dài (long tail)}
       Đánh giá dồn vào ít phim phổ biến; đa số phim rất ít tương tác
     \end{block}
   \end{columns}
@@ -50,8 +50,8 @@
 \begin{frame}{Kiến trúc pipeline}
   \centering
   \resizebox{\textwidth}{!}{\input{../miniproject-report/images/pipeline.tex}}
-  \note{0:40. Đi theo ba khối: (1) CSV sang Parquet; (2) ALS, đánh giá, Top-N, cold-start,
-    K-Means, demo; (3) đo hiệu năng đọc lại Data Lake. Mọi bước chạy bằng
+  \note{0:40. Đi theo ba khối: (1) CSV sang Parquet; (2) ALS, đánh giá, Top N, cold start,
+    KMeans, demo; (3) đo hiệu năng đọc lại Data Lake. Mọi bước chạy bằng
     \texttt{run\_pipeline.py}, cấu hình dev (5\%) và prod (100\%).}
 \end{frame}
 
@@ -59,7 +59,7 @@
   \begin{itemize}
     \item Đọc CSV với \textbf{schema tường minh} (\texttt{StructType}), không \texttt{inferSchema}
     \item Chuẩn hóa: \texttt{user\_id}, \texttt{movie\_id}; tách \texttt{release\_year} và mảng \texttt{genres}
-    \item Ghi Parquet nén \texttt{snappy}, \textbf{phân hoạch theo năm}
+    \item Ghi Parquet nén \texttt{snappy}, \textbf{phân hoạch (partitioning) theo năm}
     \item SparkSession: \texttt{KryoSerializer}, AQE, shuffle partitions 16 (dev) / 64 (prod)
   \end{itemize}
   \smallskip
@@ -78,6 +78,6 @@ ratings_df.write.mode("overwrite").partitionBy("year") \
   \centering
   \figph{eda_rating_distribution.png}
   \par\smallskip
-  \todo{1--2 hình từ notebooks/01\_eda\_movielens.ipynb: phân bố rating, long-tail (log-log).}
-  \note{0:30. Đọc hình: rating lệch về 3--4 điểm; đuôi dài giải thích vì sao cần cold-start.}
+  \todo{1 đến 2 hình từ notebooks/01\_eda\_movielens.ipynb: phân bố rating, long tail (log log).}
+  \note{0:30. Đọc hình: rating lệch về 3 đến 4 điểm; đuôi dài giải thích vì sao cần cold start.}
 \end{frame}

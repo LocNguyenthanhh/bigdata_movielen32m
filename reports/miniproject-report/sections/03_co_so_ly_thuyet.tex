@@ -3,7 +3,7 @@
 
 \section{Phân rã ma trận và thuật toán ALS}
 \label{sec:als}
-Gọi $R \in \mathbb{R}^{m \times n}$ là ma trận điểm (hay ma trận tiện ích~\cite{leskovec2020mmds}) với $m$ người dùng và $n$ bộ phim; chỉ các ô $(u,i) \in \Omega$ đã được chấm là biết giá trị $r_{ui}$. Phân rã ma trận tìm hai ma trận nhân tố $U \in \mathbb{R}^{m \times k}$ và $V \in \mathbb{R}^{n \times k}$ với $k \ll \min(m,n)$ (tham số \texttt{rank}), sao cho $r_{ui} \approx \mathbf{u}_u^\top \mathbf{v}_i$. Hàm mục tiêu có điều chuẩn~\cite{koren2009matrix,zhou2008als}:
+Gọi $R \in \mathbb{R}^{m \times n}$ là ma trận điểm (hay ma trận tiện ích~\cite{leskovec2020mmds}) với $m$ người dùng và $n$ bộ phim; chỉ các ô $(u,i) \in \Omega$ đã được chấm là biết giá trị $r_{ui}$. Phân rã ma trận (matrix factorization) tìm hai ma trận nhân tố $U \in \mathbb{R}^{m \times k}$ và $V \in \mathbb{R}^{n \times k}$ với $k \ll \min(m,n)$ (tham số \texttt{rank}), sao cho $r_{ui} \approx \mathbf{u}_u^\top \mathbf{v}_i$. Hàm mục tiêu (objective function) có điều chuẩn (regularization)~\cite{koren2009matrix,zhou2008als}:
 \begin{ctbox}
 \begin{equation}
   \min_{U,V} \sum_{(u,i) \in \Omega} \left( r_{ui} - \mathbf{u}_u^\top \mathbf{v}_i \right)^2
@@ -13,20 +13,20 @@ Gọi $R \in \mathbb{R}^{m \times n}$ là ma trận điểm (hay ma trận tiệ
 \end{ctbox}
 trong đó $\lambda$ là hệ số điều chuẩn (\texttt{regParam}), $n_u$ và $n_i$ là số lượt đánh giá của người dùng $u$ và phim $i$ (điều chuẩn có trọng số theo Zhou và cộng sự).
 
-Hàm~\eqref{eq:als_loss} không lồi theo $(U,V)$ đồng thời, nhưng lồi theo từng ma trận khi cố định ma trận còn lại. \gls{als} vì vậy luân phiên hai bước: cố định $V$ và giải $U$, rồi cố định $U$ và giải $V$. Mỗi bước là một bài toán bình phương tối thiểu có nghiệm đóng:
+Hàm~\eqref{eq:als_loss} không lồi theo $(U,V)$ đồng thời, nhưng lồi theo từng ma trận khi cố định ma trận còn lại. \gls{als} vì vậy luân phiên hai bước: cố định $V$ và giải $U$, rồi cố định $U$ và giải $V$. Mỗi bước là một bài toán bình phương tối thiểu có nghiệm đóng (closed form solution):
 \begin{ctbox}
 \begin{equation}
   \mathbf{u}_u = \left( V_{\Omega_u}^\top V_{\Omega_u} + \lambda n_u I_k \right)^{-1} V_{\Omega_u}^\top \mathbf{r}_u
   \label{eq:als_update}
 \end{equation}
 \end{ctbox}
-với $V_{\Omega_u}$ là các hàng của $V$ ứng với phim người dùng $u$ đã chấm. Các người dùng được cập nhật \emph{độc lập với nhau}, nên bước này song song hóa tự nhiên trên nhiều nhân hoặc nhiều máy. Spark MLlib chia người dùng và phim thành các khối, mỗi khối chỉ nhận những vector nhân tố mà nó cần, để giảm dữ liệu shuffle~\cite{meng2016mllib}.
+với $V_{\Omega_u}$ là các hàng của $V$ ứng với phim người dùng $u$ đã chấm. Các người dùng được cập nhật \emph{độc lập với nhau}, nên bước này song song hóa (parallelization) tự nhiên trên nhiều nhân hoặc nhiều máy. Spark MLlib chia người dùng và phim thành các khối, mỗi khối chỉ nhận những vector nhân tố (factor vector) mà nó cần, để giảm dữ liệu shuffle~\cite{meng2016mllib}.
 
-Hiện thực dùng thêm ràng buộc không âm (\texttt{nonnegative=True}) để nhân tố dễ diễn giải hơn, và chiến lược \texttt{coldStartStrategy="drop"} để bỏ các dự đoán NaN của người dùng hoặc phim không có trong tập huấn luyện khi tính độ đo. Do mô hình đánh giá trên thang điểm tường minh $[0{,}5;\,5{,}0]$ (khác với biến thể phản hồi ngầm của Hu và cộng sự~\cite{hu2008implicit}), ngoài \gls{rmse} thô, hệ thống ghi nhận thêm \gls{rmse} sau khi cắt ngưỡng dự đoán vào đoạn $[0{,}5;\,5{,}0]$.
+Hiện thực dùng thêm ràng buộc không âm (\texttt{nonnegative=True}) để nhân tố dễ diễn giải hơn, và chiến lược \texttt{coldStartStrategy="drop"} để bỏ các dự đoán NaN của người dùng hoặc phim không có trong tập huấn luyện (training set) khi tính độ đo. Do mô hình đánh giá trên thang điểm tường minh $[0{,}5;\,5{,}0]$ (khác với biến thể phản hồi ngầm (implicit feedback) của Hu và cộng sự~\cite{hu2008implicit}), ngoài \gls{rmse} thô, hệ thống ghi nhận thêm \gls{rmse} sau khi cắt ngưỡng dự đoán vào đoạn $[0{,}5;\,5{,}0]$.
 
 \section{Đồ thị lineage và checkpoint}
 \label{sec:checkpoint}
-Mỗi vòng lặp \gls{als} tạo thêm các \gls{rdd} mới phụ thuộc vào vòng trước, nên đồ thị lineage dài ra theo số vòng lặp. Với nhiều vòng lặp, việc tuần tự hóa và duyệt đồ thị quá sâu gây lỗi \texttt{StackOverflowError} trên driver. \textbf{Checkpoint} ghi dữ liệu trung gian xuống đĩa và cắt lineage tại điểm đó. Trong Spark MLlib, tham số \texttt{checkpointInterval} quy định cứ bao nhiêu vòng lặp thì checkpoint một lần; điều này chỉ có tác dụng khi đã gọi \texttt{SparkContext.setCheckpointDir}.
+Mỗi vòng lặp \gls{als} tạo thêm các \gls{rdd} mới phụ thuộc vào vòng trước, nên đồ thị lineage dài ra theo số vòng lặp. Với nhiều vòng lặp, việc tuần tự hóa (serialization) và duyệt đồ thị quá sâu gây lỗi \texttt{StackOverflowError} trên driver. \textbf{Checkpoint} ghi dữ liệu trung gian (intermediate data) xuống đĩa và cắt lineage tại điểm đó. Trong Spark MLlib, tham số \texttt{checkpointInterval} quy định cứ bao nhiêu vòng lặp thì checkpoint một lần; điều này chỉ có tác dụng khi đã gọi \texttt{SparkContext.setCheckpointDir}.
 
 \section{Gợi ý cho người dùng mới: Bayesian Popularity}
 \label{sec:bayes}
@@ -41,13 +41,13 @@ trong đó $v_i$ là số lượt đánh giá của phim $i$, $R_i$ là điểm 
 
 \section{Các độ đo đánh giá chất lượng}
 \label{sec:do_do}
-\textbf{\gls{rmse}} đo sai số dự đoán điểm trên tập kiểm thử $\mathcal{T}$:
+\textbf{\gls{rmse}} đo sai số dự đoán điểm trên tập kiểm thử (test set) $\mathcal{T}$:
 \begin{equation}
   \mathrm{RMSE} = \sqrt{\frac{1}{|\mathcal{T}|} \sum_{(u,i) \in \mathcal{T}} \left( r_{ui} - \hat{r}_{ui} \right)^2 }
   \label{eq:rmse}
 \end{equation}
 
-\gls{rmse} chỉ đánh giá độ chính xác của điểm, trong khi người dùng chỉ nhìn thấy vài phim đầu danh sách~\cite{cremonesi2010topn}. Vì vậy hệ thống đo thêm hai độ đo xếp hạng và đối chiếu với baseline phổ biến không cá nhân hóa~\cite{dacrema2019progress}. Ngoài ra, Krichene và Rendle~\cite{krichene2020sampled} chứng minh rằng việc đánh giá xếp hạng trên tập ứng viên lấy mẫu nhỏ có thể làm sai lệch thứ tự thuật toán; do đó, khi đánh giá Precision@K và \gls{ndcg}@K, hệ thống lấy mẫu ở cấp \emph{người dùng} nhưng xếp hạng trên toàn bộ danh mục phim ứng viên (loại phim đã xem trong train). Với mỗi người dùng $u$, gọi $L_u^K$ là danh sách $K$ phim gợi ý (đã loại phim $u$ xem trong tập huấn luyện) và $G_u$ là tập phim ``liên quan'', tức các phim $u$ chấm từ \num{4,0} trở lên trong tập kiểm thử:
+\gls{rmse} chỉ đánh giá độ chính xác của điểm, trong khi người dùng chỉ nhìn thấy vài phim đầu danh sách~\cite{cremonesi2010topn}. Vì vậy hệ thống đo thêm hai độ đo xếp hạng (ranking metrics) và đối chiếu với baseline phổ biến không cá nhân hóa~\cite{dacrema2019progress}. Ngoài ra, Krichene và Rendle~\cite{krichene2020sampled} chứng minh rằng việc đánh giá xếp hạng trên tập ứng viên lấy mẫu (sampling) nhỏ có thể làm sai lệch thứ tự thuật toán; do đó, khi đánh giá Precision@K và \gls{ndcg}@K, hệ thống lấy mẫu ở cấp \emph{người dùng} nhưng xếp hạng trên toàn bộ danh mục phim ứng viên (loại phim đã xem trong train). Với mỗi người dùng $u$, gọi $L_u^K$ là danh sách $K$ phim gợi ý (đã loại phim $u$ xem trong tập huấn luyện) và $G_u$ là tập phim ``liên quan'', tức các phim $u$ chấm từ \num{4,0} trở lên trong tập kiểm thử:
 \begin{equation}
   \mathrm{Precision@K} = \frac{1}{|\mathcal{U}|} \sum_{u \in \mathcal{U}} \frac{|L_u^K \cap G_u|}{K}
   \label{eq:precision}
@@ -60,13 +60,13 @@ trong đó $v_i$ là số lượt đánh giá của phim $i$, $R_i$ là điểm 
 \end{equation}
 trong đó $\mathrm{IDCG}_u@K$ là DCG của danh sách lý tưởng (mọi phim liên quan xếp đầu)~\cite{jarvelin2002ndcg}. \gls{ndcg} thưởng nhiều hơn cho phim liên quan nằm ở vị trí cao.
 
-\section{Phân cụm K-Means}
+\section{Phân cụm KMeans}
 \label{sec:kmeans}
-K-Means chia $N$ điểm thành $k$ cụm bằng cách lặp hai bước: gán mỗi điểm vào tâm gần nhất, rồi cập nhật tâm bằng trung bình các điểm trong cụm, nhằm cực tiểu \gls{wssse}. Số cụm $k$ được chọn bằng phương pháp khuỷu tay (elbow) trên \gls{wssse} và hệ số \textbf{Silhouette}~\cite{rousseeuw1987silhouette}, nằm trong $[-1, 1]$, càng gần \num{1} thì các cụm càng tách biệt. Đề tài áp dụng K-Means lên các vector $\mathbf{v}_i$ của \gls{als} để gom các phim được cùng nhóm người dùng ưa thích.
+KMeans chia $N$ điểm thành $k$ cụm bằng cách lặp hai bước: gán mỗi điểm vào tâm gần nhất, rồi cập nhật tâm bằng trung bình các điểm trong cụm, nhằm cực tiểu \gls{wssse}. Số cụm $k$ được chọn bằng phương pháp khuỷu tay (elbow) trên \gls{wssse} và hệ số \textbf{Silhouette}~\cite{rousseeuw1987silhouette}, nằm trong $[-1, 1]$, càng gần \num{1} thì các cụm càng tách biệt. Đề tài áp dụng KMeans lên các vector $\mathbf{v}_i$ của \gls{als} để gom các phim được cùng nhóm người dùng ưa thích.
 
-\section{Định luật Amdahl, Định luật Gustafson và Chỉ số Karp--Flatt}
+\section{Định luật Amdahl, Định luật Gustafson và Chỉ số Karp Flatt}
 \label{sec:amdahl}
-Gọi $T_1$ là thời gian chạy với một nhân và $T_p$ là thời gian với $p$ nhân trên cùng kích thước bài toán (\emph{strong scaling}). \textbf{Hệ số tăng tốc} và \textbf{hiệu suất song song} được định nghĩa:
+Gọi $T_1$ là thời gian chạy với một nhân và $T_p$ là thời gian với $p$ nhân trên cùng kích thước bài toán (\emph{strong scaling}). \textbf{Hệ số tăng tốc} và \textbf{hiệu suất (efficiency) song song} được định nghĩa:
 \begin{equation}
   S_p = \frac{T_1}{T_p}, \qquad E_p = \frac{S_p}{p}
   \label{eq:speedup}
@@ -92,4 +92,4 @@ Ngược lại, theo quan điểm \emph{weak scaling} của Gustafson~\cite{gust
   \label{eq:karp_flatt}
 \end{equation}
 \end{ctbox}
-Nếu $e(p)$ xấp xỉ hằng số khi $p$ tăng, độ suy giảm hiệu suất chủ yếu xuất phát từ mã tuần tự cố định theo định luật Amdahl; ngược lại, nếu $e(p)$ tăng theo $p$, hệ thống đang chịu thêm chi phí giao tiếp, đồng bộ (\emph{shuffle/barrier overhead}) hoặc lệch tải giữa các nhân. Trường hợp $e(p) < 0$ phản ánh tăng tốc siêu tuyến tính cục bộ (ví dụ nhờ vừa bộ nhớ đệm CPU).
+Nếu $e(p)$ xấp xỉ hằng số khi $p$ tăng, độ suy giảm hiệu suất chủ yếu xuất phát từ mã tuần tự cố định theo định luật Amdahl; ngược lại, nếu $e(p)$ tăng theo $p$, hệ thống đang chịu thêm chi phí giao tiếp, đồng bộ (\emph{shuffle/barrier overhead}) hoặc lệch tải giữa các nhân. Trường hợp $e(p) < 0$ phản ánh tăng tốc siêu tuyến tính cục bộ (ví dụ nhờ vừa bộ nhớ đệm (cache) CPU).
