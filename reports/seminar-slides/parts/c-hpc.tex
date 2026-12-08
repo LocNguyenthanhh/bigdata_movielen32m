@@ -1,142 +1,199 @@
-% Phần C (Nguyễn Thanh Lộc): đánh giá hiệu năng tính toán song song. Khoảng 6 phút.
+% Phần C (Nguyễn Thanh Lộc): đánh giá hiệu năng tính toán song song (USL, Karp Flatt, Blocked Time Analysis). Khoảng 6 phút.
 
 \partslide{Phần C: Hiệu năng song song}{Nguyễn Thanh Lộc}{khoảng 6 phút}
 
-\begin{frame}{Các thước đo hiệu năng}
+\begin{frame}{Giới hạn của mô hình song song cổ điển}
   \begin{columns}[T]
-    \column{0.5\textwidth}
-    \begin{itemize}
-      \item $T_p$: thời gian chạy với $p$ đơn vị xử lý (nhân, executor, máy).
-      \item \textbf{Speedup}: $S_p = \dfrac{T_1}{T_p}$ \quad (lý tưởng: $S_p = p$)
-      \item \textbf{Efficiency}: $E_p = \dfrac{S_p}{p}$ \quad (lý tưởng: $E_p = 1$)
-      \item \textbf{Throughput}: lượng dữ liệu xử lý mỗi giây.
-    \end{itemize}
-    \column{0.47\textwidth}
-    \begin{block}{Ba kiểu khả năng mở rộng (scalability)}
-      \textbf{Strong scaling}: giữ nguyên kích thước bài toán, tăng $p$ $\Rightarrow$ thời gian giảm bao nhiêu?\\[4pt]
-      \textbf{Weak scaling}: tăng kích thước bài toán tỉ lệ với $p$ $\Rightarrow$ thời gian có giữ nguyên?\\[4pt]
-      \textbf{Data scaling}: giữ $p$, tăng dữ liệu $\Rightarrow$ thời gian tăng tuyến tính hay nhanh hơn?
-    \end{block}
-  \end{columns}
-  \note{0:50. Mỗi kiểu trả lời một câu hỏi khác nhau; chọn đúng kiểu cho câu hỏi cần trả lời.}
-\end{frame}
-
-\begin{frame}{Định luật Amdahl (strong scaling)}
-  \begin{columns}[c]
-    \column{0.42\textwidth}
+    \column{0.48\textwidth}
     \small
-    Nếu tỉ lệ $f$ của chương trình buộc chạy tuần tự:
-    \[ S_p \le \frac{1}{f + \frac{1-f}{p}} \;\xrightarrow{p\to\infty}\; \frac{1}{f} \]
+    \textbf{Thước đo cơ sở \& Hai mô hình nền}
     \begin{itemize}
-      \item $f = 5\%$ $\Rightarrow$ tối đa $20\times$, dù có bao nhiêu nhân.
-      \item Ước lượng ngược từ số đo: \[ f = \frac{p/S_p - 1}{p - 1} \]
-      \item Muốn nhanh hơn: \textbf{giảm phần tuần tự}, không chỉ thêm nhân.
+      \item $S_p = \dfrac{T_1}{T_p}$, \quad $E_p = \dfrac{S_p}{p}$, \quad Throughput (bản ghi/s).
+      \item Phân biệt \emph{relative speedup} ($T_1$ từ chính mã song song ở $p=1$) và \emph{absolute speedup}.
+      \item \textbf{Amdahl} (strong scaling, $f$ trên $T_1$):
+        $S_p \le \dfrac{1}{f + (1-f)/p}$.
+      \item \textbf{Gustafson} (weak scaling, $f_p$ trên $T_p$):
+        $S_p^{\,\text{scaled}} = p - f_p\,(p - 1)$.
+      \item \textbf{Data scaling}: giữ $p$, tăng kích thước dữ liệu.
     \end{itemize}
-    \column{0.56\textwidth}
-    \centering
-    \begin{tikzpicture}
-      \begin{axis}[width=7.4cm, height=5.4cm, xmode=log, log basis x=2,
-          xlabel={Số đơn vị xử lý $p$}, ylabel={Speedup $S_p$},
-          xmin=1, xmax=256, ymin=0, ymax=22, grid=major, grid style={gray!25},
-          legend pos=north west, legend style={font=\tiny}, tick label style={font=\tiny},
-          label style={font=\scriptsize}]
-        \foreach \f/\c in {0.05/bkblue, 0.10/bklight, 0.25/orange!80!black, 0.50/red!70!black} {
-          \edef\tmp{\noexpand\addplot[thick, color=\c, domain=1:256, samples=60] {1/(\f + (1-\f)/x)};}
-          \tmp
-        }
-        \legend{$f=5\%$, $f=10\%$, $f=25\%$, $f=50\%$}
-      \end{axis}
-    \end{tikzpicture}
-  \end{columns}
-  \note{1:00. Đọc đồ thị: các đường bão hòa ở 1/f.}
-\end{frame}
-
-\begin{frame}{Định luật Gustafson (weak scaling)}
-  \begin{columns}[c]
-    \column{0.45\textwidth}
-    Amdahl giả định bài toán \emph{không đổi}. Thực tế có thêm máy thì ta xử lý \emph{dữ liệu lớn hơn}:
-    \[ S_p^{\,\text{scaled}} = p - f\,(p - 1) \]
-    \begin{itemize}
-      \item $f$ đo trên lần chạy song song.
-      \item Speedup tăng gần tuyến tính nếu phần song song lớn dần theo dữ liệu.
-      \item Phù hợp dữ liệu lớn: mục tiêu thường là \emph{xử lý được nhiều hơn trong cùng thời gian}.
-    \end{itemize}
-    \column{0.53\textwidth}
-    \centering
-    \begin{tikzpicture}
-      \begin{axis}[width=7cm, height=5.2cm, xlabel={$p$}, ylabel={Speedup},
-          xmin=1, xmax=32, ymin=0, ymax=32, grid=major, grid style={gray!25},
-          legend pos=north west, legend style={font=\tiny}, tick label style={font=\tiny},
-          label style={font=\scriptsize}]
-        \addplot[thick, dashed, gray, domain=1:32] {x};
-        \addplot[thick, bkblue, domain=1:32, samples=40] {x - 0.1*(x-1)};
-        \addplot[thick, orange!80!black, domain=1:32, samples=40] {1/(0.1 + 0.9/x)};
-        \legend{lý tưởng $S_p=p$, Gustafson $f=10\%$, Amdahl $f=10\%$}
-      \end{axis}
-    \end{tikzpicture}
-  \end{columns}
-  \note{0:50. Cùng f = 10\% nhưng hai góc nhìn cho kết luận rất khác nhau.}
-\end{frame}
-
-\begin{frame}{Chỉ số Karp Flatt: chẩn đoán vì sao hiệu suất giảm}
-  \begin{columns}[c]
-    \column{0.5\textwidth}
-    Từ speedup đo được, Karp và Flatt (1990) tính \textbf{phần tuần tự thực nghiệm}:
-    \[
-      e(p) = \frac{\dfrac{1}{S_p} - \dfrac{1}{p}}{1 - \dfrac{1}{p}}, \qquad p > 1
-    \]
-    \begin{itemize}
-      \item Nếu đúng mô hình Amdahl thì $e(p)$ chính là $f$ và \textbf{không đổi} theo $p$.
-    \end{itemize}
-    \column{0.47\textwidth}
-    \begin{block}{Đọc kết quả}
-      \textbf{$e(p)$ gần như hằng số}: hiệu suất giảm do phần mã tuần tự cố định (đọc dữ liệu, lập kế hoạch trên driver).\\[4pt]
-      \textbf{$e(p)$ tăng theo $p$}: có thêm chi phí phụ tăng theo số nhân (shuffle, đồng bộ giữa các vòng lặp, tranh chấp băng thông bộ nhớ).\\[4pt]
-      \textbf{$e(p) < 0$}: tăng tốc siêu tuyến tính, thường do dữ liệu vừa bộ nhớ đệm (cache).
+    \column{0.49\textwidth}
+    \begin{block}{Ba điểm mù khi đánh giá Apache Spark}
+      \begin{enumerate}
+        \item \textbf{Đơn điệu tăng}: Amdahl và Gustafson dự báo $S_p$ không bao giờ giảm, không mô tả được hiện tượng \emph{tụt hiệu năng ngược} (retrograde scaling) khi tăng quá nhiều nhân.
+        \item \textbf{Hộp đen (black box)}: chỉ nhìn tổng $T_p$, không chỉ ra nút thắt ở CPU, đĩa, mạng hay thu gom rác GC.
+        \item \textbf{Bỏ qua chi phí đồng bộ cặp đôi}: chi phí phối hợp trạng thái tăng phi tuyến theo $p$ khi shuffle.
+      \end{enumerate}
     \end{block}
   \end{columns}
-  \note{0:50. Amdahl cho giới hạn trên; Karp Flatt cho biết hệ thống đang bị giới hạn bởi cái gì.}
+  \note{0:45. Tóm gọn 2 mô hình cổ điển trong 15 giây, dành 30 giây nêu 3 điểm mù dẫn sang USL và Blocked Time Analysis.}
 \end{frame}
 
-\begin{frame}{Phần tuần tự $f$ của ALS trên Spark nằm ở đâu?}
-  \begin{columns}[T]
-    \column{0.5\textwidth}
-    \textbf{Gần như tuần tự hoặc khó song song}
-    \begin{itemize}
-      \item Đọc dữ liệu nguồn và dựng bảng định tuyến in block, out block (một lần).
-      \item Driver lập kế hoạch và điều phối cho \emph{mỗi} nửa vòng lặp: khoảng 20 rào đồng bộ (barrier) với 10 vòng.
-      \item Ghi checkpoint xuống đĩa.
-    \end{itemize}
+\begin{frame}{Định luật mở rộng phổ quát (USL)}
+  \begin{columns}[c]
     \column{0.47\textwidth}
-    \textbf{Chi phí phụ tăng theo số nhân}
+    \footnotesize
+    Gunther (1993, 2007) mô hình hóa thông lượng chuẩn hóa (capacity) theo ba tham số ($3$C):
+    \vspace{-2pt}
+    \[
+      C(p) = \frac{p}{1 + \alpha\,(p - 1) + \beta\, p\,(p - 1)}
+    \]
+    \vspace{-4pt}
     \begin{itemize}
-      \item Shuffle vector nhân tố: tỉ lệ với \texttt{rank} và số khối.
-      \item Lệch dữ liệu (data skew): người dùng đánh giá rất nhiều phim làm một khối chậm hơn, cả stage phải chờ (straggler).
-      \item Trên một máy: các nhân chia nhau băng thông bộ nhớ và đĩa; thu gom rác (garbage collection) của JVM.
+      \item \textbf{Concurrency} ($p$): tăng tuyến tính lý tưởng.
+      \item \textbf{Contention} ($\alpha$): tranh chấp phần tuần tự hoặc hàng đợi dùng chung ($\beta = 0 \Rightarrow$ Amdahl).
+      \item \textbf{Coherency} ($\beta$): trễ đồng bộ và trao đổi dữ liệu giữa các nút, tăng theo $p(p-1)$.
+      \item Đạt cực đại tại $p^* = \sqrt{(1-\alpha)/\beta}$; vượt $p^*$ gây \emph{tụt hiệu năng ngược} (retrograde scaling).
+    \end{itemize}
+    \column{0.51\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[width=7.1cm, height=5.4cm,
+          xlabel={Số đơn vị xử lý $p$}, ylabel={Speedup / Capacity $C(p)$},
+          xmin=1, xmax=48, ymin=0, ymax=16, grid=major, grid style={gray!25},
+          legend pos=north west, legend style={font=\tiny, cells={anchor=west}},
+          tick label style={font=\tiny}, label style={font=\scriptsize}]
+        \addplot[thick, dashed, gray, domain=1:16, samples=16] {x};
+        \addlegendentry{Lý tưởng $S_p = p$}
+        \addplot[thick, bkblue, domain=1:48, samples=80] {x / (1 + 0.05*(x-1))};
+        \addlegendentry{Amdahl ($\alpha=0{,}05,\ \beta=0$)}
+        \addplot[thick, bklight, domain=1:48, samples=80] {x / (1 + 0.05*(x-1) + 0.002*x*(x-1))};
+        \addlegendentry{USL ($\beta=0{,}002,\ p^* \approx 22$)}
+        \addplot[thick, orange!85!black, domain=1:48, samples=80] {x / (1 + 0.05*(x-1) + 0.008*x*(x-1))};
+        \addlegendentry{USL ($\beta=0{,}008,\ p^* \approx 11$)}
+        \addplot[only marks, forget plot, mark=*, mark size=1.8pt, color=bklight] coordinates {(21.8, 7.40)};
+        \addplot[only marks, forget plot, mark=*, mark size=1.8pt, color=orange!85!black] coordinates {(10.9, 4.62)};
+      \end{axis}
+    \end{tikzpicture}
+  \end{columns}
+  \note{1:10. Giải thích ý nghĩa ba chữ C và điểm đỉnh $p^*$: đây là lý do thêm executor quá mức làm job Spark chậm đi.}
+\end{frame}
+
+\begin{frame}{Chỉ số Karp Flatt: chẩn đoán từ số đo}
+  \begin{columns}[c]
+    \column{0.48\textwidth}
+    \footnotesize
+    Karp và Flatt (1990) định nghĩa \textbf{phần tuần tự thực nghiệm} (đảo ngược Amdahl với $p > 1$):
+    \vspace{-2pt}
+    \[
+      e(p) = \frac{1/S_p - 1/p}{1 - 1/p} = \frac{p/S_p - 1}{p - 1}, \qquad p > 1
+    \]
+    \vspace{-4pt}
+    \begin{itemize}
+      \item Thay $S_p = C(p)$ từ mô hình USL vào công thức trên, thu được cầu nối tuyến tính: $e(p) = \alpha + \beta\, p$.
+      \item \textbf{Hằng số} ($\beta = 0$): suy giảm do phần tuần tự cố định.
+      \item \textbf{Tăng theo $p$} ($\beta > 0$): phát sinh chi phí shuffle và đồng bộ.
+      \item \textbf{Âm} ($e(p) < 0$): tăng tốc siêu tuyến tính nhờ vừa bộ nhớ đệm (cache).
+    \end{itemize}
+    \column{0.50\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[width=6.9cm, height=5.1cm,
+          xlabel={Số đơn vị xử lý $p$}, ylabel={Chỉ số Karp Flatt $e(p)$},
+          xmin=2, xmax=16, ymin=-0.06, ymax=0.35, grid=major, grid style={gray!25},
+          legend pos=north west, legend style={font=\tiny, cells={anchor=west}},
+          tick label style={font=\tiny}, label style={font=\scriptsize}]
+        \addplot[thick, orange!85!black, domain=2:16, samples=30] {0.08 + 0.01*x};
+        \addlegendentry{$\beta > 0$: thêm shuffle ($\alpha=0{,}08$)}
+        \addplot[thick, bkblue, domain=2:16, samples=15] {0.08};
+        \addlegendentry{$\beta = 0$: Amdahl thuần ($f=0{,}08$)}
+        \addplot[thick, green!55!black, domain=2:16, samples=15] {-0.03};
+        \addlegendentry{$e(p) < 0$: siêu tuyến tính (cache)}
+        \addplot[dashed, forget plot, gray, domain=2:16, samples=2] {0};
+      \end{axis}
+    \end{tikzpicture}
+  \end{columns}
+  \note{0:55. Nhấn mạnh công thức liên hệ $e(p) = \alpha + \beta p$: dùng một thước đo thực nghiệm duy nhất để phân biệt lỗi tuần tự và lỗi giao tiếp.}
+\end{frame}
+
+\begin{frame}{Blocked Time Analysis trên Apache Spark}
+  \begin{columns}[c]
+    \column{0.47\textwidth}
+    \small
+    Ousterhout và cộng sự (USENIX NSDI 2015) đề xuất phương pháp phân tích \textbf{hộp trắng (white box)} bằng mô phỏng \textbf{what if}:
+    \begin{itemize}
+      \item Đo trực tiếp thời gian tác vụ (task) bị nghẽn ở từng tài nguyên: \textbf{CPU}, \textbf{tuần tự hóa}, \textbf{đĩa}, \textbf{mạng}, \textbf{GC}.
+      \item Giả định lần lượt một tài nguyên có tốc độ vô hạn (thời gian chờ $= 0$) để chặn trên mức cải thiện cực đại.
+    \end{itemize}
+    \medskip
+    \centering
+    \begin{tikzpicture}
+      \node[font=\tiny\bfseries, anchor=east] at (-0.05, 0.72) {Thực tế};
+      \fill[bkblue!75] (0,0.52) rectangle (2.2,0.92);
+      \fill[orange!80] (2.2,0.52) rectangle (3.3,0.92);
+      \fill[green!55!black] (3.3,0.52) rectangle (4.0,0.92);
+      \fill[bklight!75] (4.0,0.52) rectangle (4.35,0.92);
+      \fill[red!70!black] (4.35,0.52) rectangle (5.05,0.92);
+      \node[font=\tiny, white] at (1.1,0.72) {CPU};
+      \node[font=\tiny, white] at (2.75,0.72) {Ser};
+      \node[font=\tiny, white] at (3.65,0.72) {Disk};
+      \node[font=\tiny, white] at (4.17,0.72) {N};
+      \node[font=\tiny, white] at (4.7,0.72) {GC};
+
+      \node[font=\tiny\bfseries, anchor=east] at (-0.05, 0.05) {Mạng $\infty$};
+      \fill[bkblue!75] (0,-0.15) rectangle (2.2,0.25);
+      \fill[orange!80] (2.2,-0.15) rectangle (3.3,0.25);
+      \fill[green!55!black] (3.3,-0.15) rectangle (4.0,0.25);
+      \fill[red!70!black] (4.0,-0.15) rectangle (4.7,0.25);
+      \draw[dashed, gray] (4.7,-0.22) -- (4.7,0.33);
+      \draw[dashed, gray] (5.05,-0.22) -- (5.05,0.98);
+      \node[font=\tiny, text=gray!80!black, right, xshift=1.5mm] at (4.72,0.05) {$\le 2\%$};
+    \end{tikzpicture}
+    \column{0.50\textwidth}
+    \begin{block}{Ba phát hiện cốt lõi trên Apache Spark}
+      \begin{enumerate}
+        \item \textbf{CPU là nút thắt chính}: phần lớn thời gian nằm ở giải mã, tuần tự hóa và đánh giá biểu thức trên JVM $\Rightarrow$ thúc đẩy thiết kế \textbf{Tungsten} (Phần A).
+        \item \textbf{Mạng ít ảnh hưởng hơn lầm tưởng}: làm mạng nhanh vô hạn chỉ giảm trung vị thời gian job tối đa khoảng \SI{2}{\percent}.
+        \item \textbf{Tác vụ chậm (straggler)} bắt nguồn từ tạm dừng \textbf{thu gom rác (GC)} và \textbf{tràn đĩa (disk spill)} khi shuffle.
+      \end{enumerate}
+    \end{block}
+  \end{columns}
+  \note{1:15. Đây là bài báo NSDI nổi tiếng về chính Spark: phản bác quan niệm mạng là nút thắt số 1 và nối thẳng tới Tungsten ở Phần A.}
+\end{frame}
+
+\begin{frame}{Ánh xạ nút thắt vào ALS trên Spark}
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \footnotesize
+    \textbf{Thành phần $\alpha$ (khó mở rộng / tuần tự)}
+    \begin{itemize}
+      \item Driver lập kế hoạch và đồng bộ rào chắn (barrier) ở \emph{mỗi} nửa vòng: $\sim 20$ rào với $10$ vòng ALS.
+      \item Ghi \textbf{checkpoint} xuống đĩa để cắt đồ thị phụ thuộc.
+      \item Đọc Parquet và dựng \textbf{in block}, \textbf{out block}: chạy song song theo phân vùng (partition) nhưng chia sẻ băng thông đĩa và có shuffle khởi tạo.
+    \end{itemize}
+    \column{0.49\textwidth}
+    \footnotesize
+    \textbf{Thành phần $\beta$ \& Tác vụ chậm (tăng theo $p$)}
+    \begin{itemize}
+      \item \textbf{Shuffle vector nhân tố}: lượng dữ liệu trao đổi tỉ lệ với \texttt{rank} và số khối.
+      \item \textbf{Tuần tự hóa CPU}: \texttt{KryoSerializer} giảm thời gian Blocked Time ở pha nén và giải nén vector.
+      \item \textbf{Lệch dữ liệu (data skew)}: người dùng có hàng chục nghìn lượt chấm làm một khối thành \emph{straggler}.
+      \item \textbf{GC và tràn đĩa}: tăng khi bộ nhớ heap thiếu cho bảng định tuyến khối.
     \end{itemize}
   \end{columns}
-  \medskip
-  {\small Phần song song thật sự: dựng và giải các hệ $k \times k$, tỉ lệ $O(|R|k^2 + (m+n)k^3)$; \texttt{rank} càng lớn thì phần song song càng chiếm ưu thế.}
-  \note{1:00. Nối Phần B và C: chi phí của ALS quyết định hình dạng đường speedup.}
+  \smallskip
+  {\footnotesize Phần tính song song thuần túy có độ phức tạp $O(|R|k^2 + (m+n)k^3)$: \texttt{rank} lớn tăng tỉ trọng CPU hữu ích so với $\alpha$ và $\beta$.}
+  \note{0:55. Tổng hợp kiến thức Phần A và Phần B qua lăng kính USL và Blocked Time Analysis.}
 \end{frame}
 
-\begin{frame}{Giao thức đo tái lập (áp dụng trong mini project)}
+\begin{frame}{Giao thức đo hiệu năng tái lập}
   \begin{columns}[T]
-    \column{0.52\textwidth}
+    \column{0.51\textwidth}
+    \footnotesize
     \textbf{Kiểm soát sai số đo}
     \begin{itemize}
-      \item \textbf{Cô lập} \texttt{SparkSession} cho từng cấu hình \texttt{local[p]}: không dùng lại bộ nhớ đệm của lần trước.
-      \item \textbf{Lấy mẫu tất định} bằng hàm băm (hash function) trên \texttt{user\_id}: \texttt{sample()} phụ thuộc thứ tự phân vùng nên mỗi lần chạy có thể khác tập dữ liệu.
-      \item \textbf{1 lượt khởi động} (warm up) cho JVM và JIT, rồi \textbf{3 lượt đo}, báo cáo trung bình $\pm$ độ lệch chuẩn.
-      \item Tách thời gian I/O với thời gian huấn luyện ALS.
+      \item \textbf{Cô lập} phiên (\texttt{SparkSession}) giữa các mức $p$: dừng phiên cũ để áp dụng đúng \texttt{master} và xóa cache nội bộ Spark (lưu ý OS page cache vẫn còn).
+      \item \textbf{Lấy mẫu tất định} bằng hàm băm (hash function) thay cho \texttt{sample()} phụ thuộc thứ tự phân vùng, bảo đảm mọi mức $p$ chạy cùng tập dữ liệu.
+      \item \textbf{Khởi động (warm up)} cho JVM, JIT và bộ nhớ đệm hệ điều hành, rồi đo lặp nhiều lần (trung bình $\pm$ độ lệch chuẩn).
+      \item Tách riêng pha I/O với pha huấn luyện lặp.
     \end{itemize}
-    \column{0.45\textwidth}
-    \textbf{Công cụ và lưu ý}
+    \column{0.46\textwidth}
+    \footnotesize
+    \textbf{Công cụ chẩn đoán thực tế}
     \begin{itemize}
-      \item \textbf{Spark UI}: dòng thời gian của stage, task; lượng shuffle đọc, ghi; thời gian GC; dữ liệu tràn đĩa (spill).
-      \item \texttt{explain()} xem kế hoạch vật lý.
-      \item \texttt{local[p]} không có chi phí mạng giữa các nút nhưng chịu tranh chấp tài nguyên và giảm xung nhịp khi nóng (thermal throttling).
+      \item \textbf{Spark UI}: dòng thời gian stage và task; lượng shuffle read/write; thời gian GC; dữ liệu tràn đĩa (spill) theo tinh thần \emph{blocked time}.
+      \item \texttt{explain()} kiểm tra kế hoạch vật lý (Catalyst và AQE).
+      \item Lưu ý khi đo trên một máy (\texttt{local[p]}): không có độ trễ mạng nhưng chịu tranh chấp băng thông RAM và giảm xung nhịp khi nóng (thermal throttling).
     \end{itemize}
   \end{columns}
-  \note{1:00. Kết phần C: con số chỉ có ý nghĩa khi giao thức đo rõ ràng và tái lập được.}
+  \note{1:00. Kết phần C: công cụ chẩn đoán Spark UI chính là hiện thực hóa của Blocked Time Analysis trong thực tế vận hành.}
 \end{frame}

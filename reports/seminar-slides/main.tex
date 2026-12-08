@@ -79,13 +79,13 @@
     \item \textbf{Tầng dữ liệu}: DataFrame và Catalyst tối ưu truy vấn tự động; AQE điều chỉnh kế hoạch theo thống kê thực tế; Parquet cắt giảm I/O; shuffle là chi phí chính cần thiết kế để giảm.
     \item \textbf{ALS}: điều chuẩn có trọng số theo lượng dữ liệu; tách thành nhiều bài toán hồi quy ridge (ridge regression) độc lập nên khớp với mô hình stage của Spark; MLlib chia khối để chỉ gửi vector cần thiết; checkpoint giữ kế hoạch thực thi ngắn.
     \item \textbf{Đánh giá gợi ý}: dự đoán đúng điểm số chưa chắc xếp hạng tốt; cần NDCG@K, baseline phổ biến và giao thức không rò rỉ dữ liệu.
-    \item \textbf{Hiệu năng}: Amdahl cho giới hạn, Gustafson cho góc nhìn dữ liệu lớn, Karp Flatt chẩn đoán nguyên nhân; phải đo theo giao thức tái lập.
+    \item \textbf{Hiệu năng}: mô hình USL (Gunther) bổ sung trễ đồng bộ $\beta$ vào Amdahl để giải thích tụt hiệu năng ngược; Karp Flatt ($e(p)=\alpha+\beta p$) chẩn đoán nhanh từ số đo; Blocked Time Analysis phân rã nút thắt CPU, tuần tự hóa và GC trên Spark; luôn đo theo giao thức tái lập.
   \end{itemize}
   \note{0:40. Lộc tổng kết một ý cho mỗi phần.}
 \end{frame}
 
 \begin{frame}{Tài liệu tham khảo}
-  \scriptsize
+  \fontsize{6.8}{8}\selectfont
   \begin{itemize}
     \item M. Armbrust et al. \emph{Spark SQL: Relational Data Processing in Spark}. SIGMOD, 2015.
     \item X. Meng et al. \emph{MLlib: Machine Learning in Apache Spark}. JMLR 17(34), 2016.
@@ -94,9 +94,9 @@
     \item P. Cremonesi, Y. Koren, R. Turrin. \emph{Performance of Recommender Algorithms on Top N Recommendation Tasks}. RecSys, 2010.
     \item W. Krichene, S. Rendle. \emph{On Sampled Metrics for Item Recommendation}. KDD, 2020.
     \item K. Järvelin, J. Kekäläinen. \emph{Cumulated Gain Based Evaluation of IR Techniques}. ACM TOIS 20(4), 2002.
-    \item G. M. Amdahl. \emph{Validity of the Single Processor Approach to Achieving Large Scale Computing Capabilities}. AFIPS, 1967.
-    \item J. L. Gustafson. \emph{Reevaluating Amdahl's Law}. Communications of the ACM 31(5), 1988.
-    \item A. H. Karp, H. P. Flatt. \emph{Measuring Parallel Processor Performance}. Communications of the ACM 33(5), 1990.
+    \item G. M. Amdahl (AFIPS, 1967); J. L. Gustafson (CACM, 1988); A. H. Karp, H. P. Flatt (CACM, 1990).
+    \item N. J. Gunther. \emph{Guerrilla Capacity Planning: A Tactical Approach to Planning for Highly Scalable Applications and Services}. Springer, 2007 (USL, 1993).
+    \item K. Ousterhout, R. Rasti, S. Ratnasamy, S. Shenker, B. G. Chun. \emph{Making Sense of Performance in Data Analytics Frameworks}. USENIX NSDI, 2015.
     \item Apache Parquet Documentation; Apache Spark Documentation (Adaptive Query Execution).
   \end{itemize}
   \note{0:05. Hiện lướt qua.}
