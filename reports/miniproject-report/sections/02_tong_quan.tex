@@ -1,25 +1,62 @@
+
 \chapter{Tổng quan và các công trình liên quan}
 \label{chap:tong_quan}
 
 \section{Hệ thống gợi ý}
 \label{sec:he_goi_y}
-Hệ thống gợi ý (recommender system) thường chia thành ba nhóm~\cite{leskovec2020mmds}. \textbf{Gợi ý dựa trên nội dung} (content based) so khớp thuộc tính sản phẩm (thể loại, diễn viên) với hồ sơ sở thích của người dùng. \textbf{Lọc cộng tác} (\gls{cf}) chỉ dựa vào lịch sử tương tác trong ma trận tiện ích (\emph{utility matrix}): người dùng có hành vi giống nhau thì sẽ thích những sản phẩm giống nhau. \textbf{Phương pháp lai} kết hợp hai hướng trên. Lọc cộng tác không cần mô tả nội dung sản phẩm và thường cho chất lượng tốt khi có nhiều dữ liệu tương tác, nhưng gặp khó với người dùng hoặc sản phẩm mới chưa có lịch sử, gọi là bài toán \textbf{khởi đầu lạnh} (cold start)~\cite{schein2002coldstart}.
 
-Trong lọc cộng tác, nhóm phương pháp \textbf{phân rã ma trận} (matrix factorization) trở nên phổ biến sau cuộc thi Netflix Prize~\cite{koren2009matrix}: ma trận điểm người dùng và sản phẩm được xấp xỉ bằng tích của hai ma trận nhân tố có số chiều nhỏ. \gls{als}~\cite{zhou2008als} là một cách giải bài toán này phù hợp với tính toán song song cho cả phản hồi tường minh (explicit feedback) lẫn phản hồi ngầm (implicit feedback)~\cite{hu2008implicit}, và là thuật toán lọc cộng tác chuẩn trong Spark MLlib. Bên cạnh độ chính xác dự đoán điểm (\gls{rmse}), Cremonesi và cộng sự~\cite{cremonesi2010topn} chỉ ra rằng các thuật toán tối ưu sai số điểm không nhất thiết tối ưu thứ hạng Top N, đòi hỏi đánh giá tách bạch trên cả hai nhóm độ đo.
+Hệ thống gợi ý (recommender system) được sử dụng để hỗ trợ người dùng tìm ra những sản phẩm hoặc nội dung phù hợp với sở thích của họ. Thay vì hiển thị cùng một danh sách cho tất cả người dùng, hệ thống sẽ dựa trên thông tin về sản phẩm và lịch sử tương tác để đưa ra các đề xuất phù hợp hơn. Theo cách tiếp cận, các hệ thống gợi ý thường được chia thành ba nhóm chính~\cite{leskovec2020mmds}.
+
+Thứ nhất, \textbf{gợi ý dựa trên nội dung} (content-based filtering) sử dụng các đặc điểm của sản phẩm, chẳng hạn như thể loại phim, diễn viên hoặc mô tả nội dung, để tìm những sản phẩm có đặc điểm tương tự với sở thích của người dùng. Cách tiếp cận này có ưu điểm là không phụ thuộc quá nhiều vào hành vi của những người dùng khác. Tuy nhiên, chất lượng gợi ý phụ thuộc vào mức độ đầy đủ và phù hợp của thông tin mô tả sản phẩm.
+
+Thứ hai, \textbf{lọc cộng tác} (\gls{cf}) khai thác lịch sử tương tác giữa người dùng và sản phẩm, thường được biểu diễn dưới dạng ma trận tiện ích (utility matrix). Ý tưởng chính của phương pháp này là những người dùng có hành vi tương tự trong quá khứ có thể có chung sở thích, từ đó hệ thống có thể sử dụng các tương tác đã biết để dự đoán mức độ quan tâm đối với những sản phẩm người dùng chưa từng đánh giá. Điểm mạnh của lọc cộng tác là không cần dựa vào thông tin mô tả chi tiết của sản phẩm. Tuy nhiên, phương pháp này gặp khó khăn khi hệ thống có người dùng hoặc sản phẩm mới chưa có đủ lịch sử tương tác. Vấn đề này thường được gọi là \textbf{khởi đầu lạnh} (cold start)~\cite{schein2002coldstart}.
+
+Cuối cùng, \textbf{phương pháp lai} (hybrid recommendation) kết hợp gợi ý dựa trên nội dung và lọc cộng tác nhằm tận dụng ưu điểm của cả hai hướng tiếp cận. Việc kết hợp này có thể giúp hệ thống giảm bớt những hạn chế khi chỉ sử dụng một phương pháp riêng lẻ.
+
+Trong phạm vi lọc cộng tác, \textbf{phân rã ma trận} (matrix factorization) là một hướng tiếp cận quan trọng, đặc biệt sau cuộc thi Netflix Prize~\cite{koren2009matrix}. Thay vì làm việc trực tiếp với ma trận tương tác có kích thước lớn và nhiều giá trị chưa biết, phương pháp này biểu diễn người dùng và sản phẩm bằng các vector nhân tố có số chiều nhỏ hơn. Ma trận tương tác ban đầu được xấp xỉ bằng tích của hai ma trận nhân tố, qua đó giúp mô hình nắm bắt những đặc điểm tiềm ẩn trong sở thích của người dùng và đặc tính của sản phẩm.
+
+Một thuật toán thường được sử dụng để giải bài toán phân rã ma trận là \textbf{bình phương tối thiểu luân phiên} (\gls{als})~\cite{zhou2008als}. ALS phù hợp với môi trường tính toán song song và có thể áp dụng cho cả phản hồi tường minh (explicit feedback) lẫn phản hồi ngầm (implicit feedback)~\cite{hu2008implicit}. Thuật toán này cũng được tích hợp trong Spark MLlib, cho phép xử lý bài toán gợi ý trên các tập dữ liệu lớn. Tuy nhiên, chất lượng của một hệ thống gợi ý không nên chỉ được đánh giá dựa trên khả năng dự đoán điểm đánh giá. Cremonesi và cộng sự~\cite{cremonesi2010topn} đã chỉ ra rằng mô hình có sai số dự đoán thấp chưa chắc tạo ra danh sách đề xuất có thứ hạng tốt. Vì vậy, việc đánh giá cần xem xét riêng cả độ chính xác dự đoán điểm và chất lượng xếp hạng Top N.
 
 \section{Xử lý dữ liệu lớn với Apache Spark}
 \label{sec:spark}
-Apache Spark xây dựng trên trừu tượng \gls{rdd}~\cite{zaharia2012rdd,zaharia2016spark}: tập dữ liệu được chia thành nhiều phân vùng (partition) xử lý song song (parallel processing), mỗi phép biến đổi được ghi lại thành đồ thị phụ thuộc (lineage) dạng \gls{dag} để tính lại khi mất dữ liệu thay vì sao chép. Spark SQL và DataFrame~\cite{armbrust2015sparksql} bổ sung lược đồ (schema) và bộ tối ưu Catalyst; từ Spark 3.0, \gls{aqe} còn điều chỉnh kế hoạch thực thi trong lúc chạy (gộp phân vùng nhỏ, xử lý lệch dữ liệu (data skew))~\cite{chambers2018spark}. So với Hadoop MapReduce, Spark giữ dữ liệu trung gian (intermediate data) trong bộ nhớ nên phù hợp với các thuật toán lặp như \gls{als}.
+
+Khi kích thước dữ liệu tăng lên, việc xử lý toàn bộ dữ liệu trên một máy tính đơn lẻ có thể trở nên tốn kém về thời gian và tài nguyên. Apache Spark giải quyết vấn đề này bằng cách phân chia dữ liệu thành nhiều phần để thực hiện tính toán song song trên các lõi xử lý hoặc các nút trong cụm máy tính.
+
+Nền tảng của Spark là mô hình tập dữ liệu phân tán có khả năng phục hồi (Resilient Distributed Dataset -- \gls{rdd})~\cite{zaharia2012rdd,zaharia2016spark}. Dữ liệu được chia thành các phân vùng (partition), mỗi phân vùng có thể được xử lý độc lập. Khi thực hiện các phép biến đổi, Spark lưu lại thông tin về quan hệ phụ thuộc giữa các thao tác dưới dạng đồ thị có hướng không chu trình (\gls{dag}). Nhờ thông tin này, nếu một phân vùng bị mất trong quá trình xử lý, Spark có thể tính toán lại phần dữ liệu tương ứng thay vì phải lưu một bản sao đầy đủ của toàn bộ tập dữ liệu.
+
+Bên cạnh RDD, Spark SQL cung cấp giao diện DataFrame giúp thao tác với dữ liệu theo cấu trúc bảng và có lược đồ (schema) xác định. Các thao tác trên DataFrame được tối ưu thông qua bộ tối ưu Catalyst~\cite{armbrust2015sparksql}. Từ Spark 3.0, cơ chế tối ưu truy vấn thích ứng (Adaptive Query Execution -- \gls{aqe}) còn cho phép Spark điều chỉnh kế hoạch thực thi dựa trên thông tin thu được trong quá trình chạy. Một số thao tác đáng chú ý gồm gộp các phân vùng quá nhỏ và xử lý tình trạng lệch dữ liệu (data skew).
+
+So với Hadoop MapReduce, Spark có lợi thế khi xử lý các tác vụ cần thực hiện lặp lại nhiều lần nhờ khả năng lưu dữ liệu trung gian trong bộ nhớ. Điều này đặc biệt hữu ích đối với các thuật toán học máy có nhiều vòng lặp tính toán, trong đó có ALS. Thay vì phải ghi và đọc lại toàn bộ dữ liệu trung gian từ hệ thống lưu trữ sau mỗi vòng xử lý, Spark có thể tận dụng bộ nhớ để giảm chi phí truy xuất dữ liệu~\cite{chambers2018spark}.
+
+Trong đề tài này, Spark được sử dụng không chỉ để chuyển đổi và chuẩn hóa dữ liệu MovieLens 32M mà còn làm nền tảng cho các bước huấn luyện và đánh giá mô hình gợi ý. Việc sử dụng chung một nền tảng xử lý giúp các bước trong pipeline có thể làm việc trực tiếp với dữ liệu phân tán, hạn chế việc phải chuyển toàn bộ dữ liệu về bộ nhớ của một máy đơn lẻ.
 
 \section{Định dạng lưu trữ cột Apache Parquet}
 \label{sec:parquet}
-Parquet~\cite{parquet} lưu dữ liệu theo cột, nén từng cột (ví dụ \texttt{snappy}) và ghi thống kê min/max cho từng khối. Nhờ vậy truy vấn chỉ đọc các cột cần thiết (column pruning) và bỏ qua các khối không thỏa điều kiện (predicate pushdown). Kết hợp với phân hoạch (partitioning) thư mục (\texttt{partitionBy}), Spark có thể bỏ qua cả thư mục không liên quan (partition pruning)~\cite{chambers2018spark}. So với \gls{csv}, Parquet nhỏ hơn, có kiểu dữ liệu tường minh và không phải phân tích cú pháp văn bản mỗi lần đọc.
+
+Sau khi dữ liệu được xử lý, việc lựa chọn định dạng lưu trữ cũng ảnh hưởng đáng kể đến thời gian đọc và hiệu quả sử dụng tài nguyên ở các bước tiếp theo. Với những tập dữ liệu lớn như MovieLens 32M, việc tiếp tục sử dụng định dạng CSV có thể gây ra chi phí đọc dữ liệu không cần thiết, đặc biệt khi các tác vụ phân tích hoặc huấn luyện chỉ sử dụng một phần các cột.
+
+Apache Parquet~\cite{parquet} là định dạng lưu trữ dạng cột (columnar storage), trong đó dữ liệu được tổ chức và lưu trữ theo từng cột thay vì ghi lần lượt toàn bộ giá trị của mỗi dòng như CSV. Cách tổ chức này cho phép hệ thống chỉ đọc những cột thực sự cần thiết cho một truy vấn. Chẳng hạn, nếu một tác vụ chỉ sử dụng \texttt{user\_id}, \texttt{movie\_id} và \texttt{rating}, các cột khác có thể được bỏ qua. Cơ chế này được gọi là loại bỏ cột (column pruning).
+
+Parquet còn hỗ trợ nén dữ liệu theo cột, trong đó Snappy là một lựa chọn thường được sử dụng khi cần cân bằng giữa dung lượng lưu trữ và tốc độ giải nén. Ngoài ra, định dạng này lưu các thông tin thống kê như giá trị nhỏ nhất và lớn nhất của từng khối dữ liệu. Nhờ đó, hệ thống có thể bỏ qua những khối không thỏa mãn điều kiện truy vấn thông qua cơ chế đẩy điều kiện lọc xuống tầng lưu trữ (predicate pushdown).
+
+Khi kết hợp với cơ chế phân hoạch thư mục của Spark thông qua \texttt{partitionBy}, Parquet còn hỗ trợ loại bỏ các phân vùng không liên quan (partition pruning). Ví dụ, với dữ liệu Ratings được phân hoạch theo \texttt{event\_year}, một truy vấn chỉ lấy dữ liệu của một năm có thể bỏ qua những thư mục thuộc các năm khác thay vì phải đọc toàn bộ dữ liệu~\cite{chambers2018spark}.
+
+So với CSV, Parquet có một số lợi thế phù hợp với bài toán của đề tài: dữ liệu được lưu theo kiểu có cấu trúc rõ ràng, hỗ trợ nén, giảm lượng dữ liệu cần đọc và tận dụng tốt các cơ chế tối ưu của Spark. Vì vậy, Parquet được lựa chọn làm định dạng lưu trữ đầu ra cho bước ETL, đồng thời là nguồn dữ liệu cho các bước xử lý tiếp theo trong pipeline.
 
 \section{Các công trình và benchmark liên quan}
 \label{sec:lien_quan}
-Bộ dữ liệu MovieLens do GroupLens công bố từ năm 1998 và trở thành chuẩn so sánh phổ biến nhất cho hệ thống gợi ý~\cite{harper2015movielens}. Zhou và cộng sự~\cite{zhou2008als} đề xuất ALS với điều chuẩn (regularization) có trọng số (ALS-WR) trên cụm 30 bộ xử lý cho Netflix Prize, đạt \gls{rmse} \num{0,8985} với chi phí truyền thông dưới \SI{5}{\percent}. Spark MLlib~\cite{meng2016mllib} hiện thực ALS dạng khối (block ALS) để giảm lượng dữ liệu trao đổi giữa các nút. Winlaw và cộng sự~\cite{winlaw2015als} tiếp tục tăng tốc Spark ALS bằng phương pháp gradient liên hợp phi tuyến (ALS-NCG) và kiểm chứng trên MovieLens 20M với cụm 16 nút (256 nhân).
 
-Về chuẩn đánh giá hệ thống gợi ý, Microsoft Recommenders~\cite{graham2019recommenders} và LensKit~\cite{ekstrand2020lenskit} cung cấp giao thức tham chiếu tái lập cho Spark ALS trên MovieLens 1M đến 20M. Đồng thời, Dacrema và cộng sự~\cite{dacrema2019progress} nhấn mạnh tầm quan trọng của việc đối chiếu với các baseline đơn giản được tinh chỉnh tốt nhằm tránh đánh giá quá cao mô hình phức tạp. Bảng~\ref{tab:lit_benchmarks} tóm tắt các mốc tham chiếu từ tài liệu dùng để đối chiếu bối cảnh với thực nghiệm của nhóm.
+MovieLens là bộ dữ liệu về đánh giá phim do GroupLens phát triển và công bố, được sử dụng rộng rãi trong nghiên cứu cũng như thử nghiệm các hệ thống gợi ý~\cite{harper2015movielens}. Bộ dữ liệu có nhiều phiên bản với quy mô khác nhau, tạo điều kiện để đánh giá mô hình trên các mức dữ liệu từ nhỏ đến lớn. Trong đó, MovieLens 32M được sử dụng trong đề tài này nhằm khảo sát khả năng xử lý dữ liệu và huấn luyện mô hình trên một tập tương tác có quy mô lớn.
+
+Một số nghiên cứu trước đây đã tập trung vào việc cải thiện thuật toán ALS và khả năng triển khai trên môi trường phân tán. Zhou và cộng sự~\cite{zhou2008als} đề xuất phương pháp ALS có điều chuẩn theo trọng số (ALS-WR) trong bối cảnh cuộc thi Netflix Prize. Thử nghiệm được thực hiện trên cụm gồm 30 bộ xử lý và đạt \gls{rmse} \num{0,8985}, trong khi chi phí truyền thông được báo cáo ở mức dưới \SI{5}{\percent}. Kết quả này cho thấy ALS có thể khai thác tính song song để xử lý bài toán phân rã ma trận trên dữ liệu quy mô lớn.
+
+Ở góc độ triển khai trên Spark, Spark MLlib sử dụng cách tiếp cận ALS dạng khối (block ALS) nhằm giảm lượng dữ liệu cần trao đổi giữa các nút trong quá trình huấn luyện~\cite{meng2016mllib}. Winlaw và cộng sự~\cite{winlaw2015als} tiếp tục nghiên cứu việc cải thiện hiệu năng của Spark ALS thông qua phương pháp ALS-NCG và đánh giá trên MovieLens 20M. Thử nghiệm sử dụng cụm 16 nút với tổng cộng 256 nhân xử lý, cho thấy phương pháp được đề xuất có thể đạt mức \gls{rmse} thấp nhanh hơn khoảng $4\times$ trong chế độ hội tụ sâu.
+
+Bên cạnh việc cải thiện thuật toán, các công trình khác chú trọng đến quy trình đánh giá và khả năng tái lập kết quả. Microsoft Recommenders~\cite{graham2019recommenders} cung cấp các ví dụ và quy trình tham chiếu cho việc xây dựng hệ thống gợi ý, trong đó có triển khai PySpark ALS trên MovieLens 10M và 20M với cách chia dữ liệu 75/25. Một số kết quả được báo cáo nằm trong khoảng RMSE từ \num{0,78} đến \num{0,82}, và NDCG@10 từ \num{0,05} đến \num{0,11}. LensKit~\cite{ekstrand2020lenskit} cũng cung cấp các công cụ hỗ trợ đánh giá mô hình gợi ý, nhấn mạnh việc thiết lập giao thức đánh giá nhất quán, chẳng hạn như loại bỏ những sản phẩm người dùng đã xem khi tạo danh sách đề xuất và kiểm soát các mô hình baseline.
+
+Một vấn đề khác cần được lưu ý là không phải mô hình phức tạp hơn luôn mang lại kết quả tốt hơn. Dacrema và cộng sự~\cite{dacrema2019progress} cho rằng các mô hình mới cần được so sánh với những phương pháp baseline đơn giản nhưng được tinh chỉnh hợp lý. Nếu thiếu bước đối chiếu này, hiệu quả của mô hình có thể bị đánh giá cao hơn thực tế. Tương tự, kết quả đánh giá giữa các nghiên cứu cũng cần được đặt trong bối cảnh của tập dữ liệu, cách chia tập huấn luyện và kiểm thử, cũng như giao thức tính độ đo.
+
+Bảng~\ref{tab:lit_benchmarks} tổng hợp một số công trình được sử dụng làm cơ sở tham khảo cho đề tài. Các kết quả trong bảng phản ánh những thiết lập thực nghiệm khác nhau, do đó chủ yếu được dùng để đối chiếu về phương pháp và bối cảnh nghiên cứu, không phải để so sánh trực tiếp hiệu năng với kết quả của nhóm.
 
 \begin{table}[H]
 \centering
@@ -30,11 +67,12 @@ Về chuẩn đánh giá hệ thống gợi ý, Microsoft Recommenders~\cite{gra
 \toprule
 \textbf{Công trình} & \textbf{Tập dữ liệu} & \textbf{Nền tảng / Mô hình} & \textbf{Kết quả / Quy ước tham chiếu chính} \\
 \midrule
-Zhou và cs.~\cite{zhou2008als} & Netflix Prize (100M) & ALS-WR (Cụm 30 CPU) & RMSE \num{0,8985}; tăng tốc gần tuyến tính ($< \SI{5}{\percent}$ chi phí truyền thông). \\
-Winlaw và cs.~\cite{winlaw2015als} & MovieLens 20M & Spark ALS / ALS-NCG (256 nhân) & Đạt \gls{rmse} thấp nhanh hơn $4\times$ ở chế độ hội tụ sâu trên cụm 16 nút. \\
-Microsoft RecSys~\cite{graham2019recommenders} & MovieLens 10M / 20M & PySpark ALS (chia 75/25) & Khoảng tham chiếu: RMSE $\approx \num{0,78}$ đến \num{0,82}; NDCG@10 $\approx \num{0,05}$ đến \num{0,11}. \\
-LensKit~\cite{ekstrand2020lenskit} & MovieLens (đa quy mô) & ALS / BiasedMF (Python) & Chuẩn hóa giao thức loại mục đã xem, kiểm soát baseline \& tính tái lập. \\
-Cremonesi và cs.~\cite{cremonesi2010topn} & MovieLens / Netflix & Phân tích Top N & Chỉ ra sai biệt giữa tối ưu \gls{rmse} và chất lượng xếp hạng Top N. \\
+Zhou và cs.~\cite{zhou2008als} & Netflix Prize (100M) & ALS-WR (Cụm 30 CPU) & RMSE \num{0,8985}; chi phí truyền thông dưới \SI{5}{\percent}. \\
+Winlaw và cs.~\cite{winlaw2015als} & MovieLens 20M & Spark ALS / ALS-NCG (256 nhân) & Đạt \gls{rmse} thấp nhanh hơn khoảng $4\times$ trong chế độ hội tụ sâu trên cụm 16 nút. \\
+Microsoft Recommenders~\cite{graham2019recommenders} & MovieLens 10M / 20M & PySpark ALS (chia 75/25) & Khoảng tham chiếu: RMSE $\approx \num{0,78}$ đến \num{0,82}$; NDCG@10 $\approx \num{0,05}$ đến \num{0,11}$. \\
+LensKit~\cite{ekstrand2020lenskit} & MovieLens (đa quy mô) & ALS / BiasedMF (Python) & Chuẩn hóa giao thức loại mục đã xem, kiểm soát baseline và tính tái lập. \\
+Cremonesi và cs.~\cite{cremonesi2010topn} & MovieLens / Netflix & Phân tích Top N & Chỉ ra sự khác biệt giữa tối ưu \gls{rmse} và chất lượng xếp hạng Top N. \\
 \bottomrule
 \end{tabularx}
 \end{table}
+

@@ -3,19 +3,27 @@
 
 \section{Kiến trúc tổng thể}
 \label{sec:kien_truc}
-Hình~\ref{fig:kien_truc} mô tả pipeline của hệ thống gồm ba khối tương ứng ba bài toán ở Mục~\ref{sec:muc_tieu}. Khối (1) đọc \gls{csv} thô và ghi ra Data Lake Parquet. Khối (2) đọc Data Lake, huấn luyện \gls{als}, đánh giá, sinh Top N, tính bảng Bayesian Popularity và (tùy chọn) phân cụm (clustering) phim; kết quả được phục vụ qua một giao diện Streamlit. Khối (3) đọc lại Data Lake để đo thời gian huấn luyện ở nhiều cấu hình phần cứng và kích thước dữ liệu. Toàn bộ pipeline được điều phối bởi \texttt{run\_pipeline.py}; mọi đường dẫn và tham số nằm trong \texttt{configs/base.yaml}, được ghi đè bởi \texttt{dev.yaml} hoặc \texttt{prod.yaml}.
+
+Hình~\ref{fig:kien_truc} trình bày kiến trúc tổng thể của hệ thống. Pipeline được chia thành ba khối chính, tương ứng với các mục tiêu xử lý dữ liệu, xây dựng hệ thống gợi ý và đánh giá hiệu năng đã nêu ở Mục~\ref{sec:muc_tieu}.
+
+Khối thứ nhất đảm nhiệm việc tiếp nhận dữ liệu MovieLens ở định dạng \gls{csv}, kiểm tra và chuẩn hóa dữ liệu, sau đó ghi kết quả sang Data Lake dưới dạng Apache Parquet. Đây là bước chuẩn bị dữ liệu chung cho các thành phần phía sau. Khối thứ hai sử dụng dữ liệu đã chuẩn hóa để huấn luyện mô hình \gls{als}, đánh giá kết quả, tạo danh sách gợi ý Top N và tính điểm phổ biến theo Bayesian Popularity. Hệ thống còn có thành phần phân cụm phim (clustering) ở mức mở rộng; các kết quả được đưa ra giao diện minh họa bằng Streamlit. Khối thứ ba sử dụng lại dữ liệu trong Data Lake để chạy các phép đo hiệu năng với những cấu hình tài nguyên và quy mô dữ liệu khác nhau.
+
+Các bước chính được điều phối thông qua \texttt{run\_pipeline.py}. Những đường dẫn và tham số chạy được khai báo tập trung trong \texttt{configs/base.yaml}; các cấu hình môi trường như \texttt{dev.yaml} hoặc \texttt{prod.yaml} được dùng để ghi đè khi cần. Cách tổ chức này giúp các thành viên làm việc trên từng khối riêng, đồng thời vẫn thống nhất đầu vào và đầu ra thông qua các đường dẫn và lược đồ dữ liệu đã quy định.
 
 \begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{\input{images/pipeline.tex}}
 \vspace{5mm}
-\caption[Kiến trúc pipeline của hệ thống]{Kiến trúc pipeline của hệ thống. Khối cam là dữ liệu lưu trữ, khối xanh dương là bước xử lý Spark, khối xanh lá là đầu ra.}
+\caption[Kiến trúc pipeline của hệ thống]{Kiến trúc pipeline của hệ thống. Khối màu cam biểu diễn dữ liệu lưu trữ, khối màu xanh dương biểu diễn các bước xử lý bằng Spark và khối màu xanh lá biểu diễn các đầu ra của hệ thống.}
 \label{fig:kien_truc}
 \end{figure}
 
 \section{Bộ dữ liệu MovieLens 32M}
 \label{sec:dataset}
-MovieLens 32M do GroupLens Research (University of Minnesota) công bố~\cite{grouplens32m}. Mỗi người dùng trong tập có ít nhất \num{20} lượt đánh giá. Bảng~\ref{tab:dataset} tóm tắt bốn tệp dữ liệu.
+
+Đề tài sử dụng MovieLens 32M do GroupLens Research thuộc University of Minnesota công bố~\cite{grouplens32m}. Đây là bộ dữ liệu ghi nhận hoạt động đánh giá phim của người dùng, gồm các thông tin về điểm đánh giá, phim, nhãn do người dùng tạo và liên kết đến các cơ sở dữ liệu phim bên ngoài. Theo mô tả của bộ dữ liệu, mỗi người dùng có ít nhất \num{20} lượt đánh giá.
+
+Bộ dữ liệu gồm bốn tệp chính. Trong đó, \texttt{ratings.csv} chứa các tương tác giữa người dùng và phim; \texttt{movies.csv} cung cấp tiêu đề và thể loại phim; \texttt{tags.csv} lưu các nhãn do người dùng gán; còn \texttt{links.csv} chứa mã liên kết đến IMDb và TMDb. Quy mô các tệp được tổng hợp trong Bảng~\ref{tab:dataset}.
 
 \begin{table}[H]
 \centering
@@ -25,74 +33,171 @@ MovieLens 32M do GroupLens Research (University of Minnesota) công bố~\cite{g
 \toprule
 \textbf{Tệp} & \textbf{Số bản ghi} & \textbf{Các trường chính} \\
 \midrule
-\texttt{ratings.csv} & \num{32000204} & \texttt{userId}, \texttt{movieId}, \texttt{rating} (\num{0,5} đến \num{5,0}), \texttt{timestamp} \\
-\texttt{movies.csv}  & \num{87585}    & \texttt{movieId}, \texttt{title} (kèm năm), \texttt{genres} (20 thể loại) \\
-\texttt{tags.csv}    & \num{2000072}  & \texttt{userId}, \texttt{movieId}, \texttt{tag}, \texttt{timestamp} \\
-\texttt{links.csv}   & \num{87585}    & \texttt{movieId}, \texttt{imdbId}, \texttt{tmdbId} \\
+\texttt{ratings.csv} & \num{32000204} & \texttt{userId}, \texttt{movieId}, \texttt{rating}, \texttt{timestamp} \\
+\texttt{movies.csv} & \num{87585} & \texttt{movieId}, \texttt{title}, \texttt{genres} \\
+\texttt{tags.csv} & \num{2000072} & \texttt{userId}, \texttt{movieId}, \texttt{tag}, \texttt{timestamp} \\
+\texttt{links.csv} & \num{87585} & \texttt{movieId}, \texttt{imdbId}, \texttt{tmdbId} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Ba đặc trưng khiến bài toán cần xử lý phân tán:
-\begin{itemize}
-    \item \textbf{Quy mô}: \num{200948} người dùng, dung lượng thô khoảng \SI{1,0}{GB} \gls{csv}; ma trận tương tác có kích thước $\num{200948} \times \num{87585} \approx \num{17,6}$ tỷ ô.
-    \item \textbf{Độ thưa (sparsity) cao}: hơn \SI{99,82}{\percent} ô của ma trận người dùng và phim không có giá trị, nên không thể lưu dạng ma trận dày mà phải dùng phân rã ma trận (matrix factorization) trên dữ liệu thưa.
-    \item \textbf{Phân bố đuôi dài} (long tail): lượt đánh giá tập trung ở một nhóm nhỏ phim phổ biến; đa số phim có rất ít tương tác.
-\end{itemize}
+Trong phạm vi ETL của đề tài, hai tệp được chuyển đổi trực tiếp sang Data Lake là \texttt{ratings.csv} và \texttt{movies.csv}. Hai tệp \texttt{tags.csv} và \texttt{links.csv} được giữ trong bộ dữ liệu gốc để phục vụ tra cứu hoặc mở rộng hệ thống, nhưng không thuộc đầu vào của mô-đun \texttt{csv\_to\_parquet.py} trong pipeline hiện tại.
+
+Xét riêng ma trận tương tác giữa người dùng và phim, MovieLens 32M có \num{200948} người dùng và \num{87585} phim. Nếu biểu diễn dưới dạng ma trận dày, số ô có thể có là:
+
+\[
+\num{200948}\times\num{87585}=\num{17600030580}\text{ ô}.
+\]
+
+Trong khi đó, tập dữ liệu chỉ có \num{32000204} lượt đánh giá. Tỷ lệ ô có dữ liệu (density) và độ thưa (sparsity) được tính lần lượt như sau:
+
+\[
+\text{Density}
+=\frac{\num{32000204}}{\num{200948}\times\num{87585}}
+\approx \num{0,1818}\%,
+\]
+\[
+\text{Sparsity}=1-\text{Density}\approx \num{99,8182}\%.
+\]
+
+Như vậy, phần lớn các cặp người dùng--phim không có điểm đánh giá tương ứng. Đây là đặc điểm quan trọng của dữ liệu gợi ý: ma trận tương tác rất thưa, nên việc lưu trữ hoặc xử lý trực tiếp như một ma trận dày sẽ gây lãng phí tài nguyên. Điều này cũng là cơ sở để đề tài sử dụng phương pháp phân rã ma trận trên các tương tác đã quan sát thay vì cố gắng tạo đầy đủ mọi ô trong ma trận.
 
 \section{Phân tích khám phá dữ liệu}
 \label{sec:eda}
-\dy{(Quang) Tóm tắt kết quả notebooks/01\_eda\_movielens.ipynb: phân bố điểm rating (histogram), số rating mỗi người dùng và mỗi phim (biểu đồ log log thể hiện long tail), số rating theo năm, độ thưa tính được. Chèn 2 đến 3 hình từ reports/figures/ bằng \textbackslash figph\{...\}. Mọi con số lấy từ kết quả notebook.}
+
+Trước khi xây dựng ETL, nhóm thực hiện \textbf{phân tích khám phá dữ liệu} (exploratory data analysis -- EDA) trên notebook \texttt{notebooks/01\_eda\_movielens.ipynb}. Mục tiêu của bước này là kiểm tra cấu trúc dữ liệu, quan sát đặc điểm của các lượt đánh giá và nhận diện những vấn đề cần lưu ý khi chuẩn hóa cũng như lưu trữ dữ liệu.
+
+Đầu tiên, phân bố điểm đánh giá được quan sát bằng biểu đồ histogram. Trường \texttt{rating} trong \texttt{ratings.csv} sử dụng thang điểm từ \num{0,5} đến \num{5,0}. Việc xem phân bố giúp nhận biết tần suất xuất hiện của từng mức điểm và tránh giả định rằng các mức đánh giá được sử dụng đồng đều. Đây cũng là cơ sở để xác định miền giá trị hợp lệ khi thực hiện kiểm tra chất lượng dữ liệu trong ETL. Hình~\ref{fig:eda_rating} minh họa phân bố điểm đánh giá.
 
 \begin{figure}[H]
 \centering
 \figph{eda_rating_distribution.png}
-\vspace{5mm}
-\caption[Phân bố điểm đánh giá]{Phân bố điểm đánh giá trong \texttt{ratings.csv}. \dy{Tên tệp hình theo notebook EDA.}}
+\vspace{3mm}
+\caption[Phân bố điểm đánh giá]{Phân bố các mức điểm trong \texttt{ratings.csv}.}
 \label{fig:eda_rating}
 \end{figure}
 
+Tiếp theo, nhóm khảo sát số lượt đánh giá theo từng người dùng và theo từng bộ phim. Hai phân bố được quan sát trên thang log--log để thể hiện rõ hơn chênh lệch giữa các đối tượng có nhiều tương tác và các đối tượng có ít tương tác. Kết quả cho thấy dữ liệu có đặc điểm đuôi dài (long tail): một nhóm nhỏ người dùng hoặc phim có số lượt tương tác tương đối lớn, trong khi phần lớn các đối tượng còn lại có ít lượt đánh giá hơn. Vì vậy, chỉ nhìn vào tổng số người dùng, số phim hoặc tổng số lượt đánh giá sẽ chưa phản ánh đầy đủ mức độ phân bố không đồng đều của tương tác trong tập dữ liệu.
+
+\begin{figure}[H]
+\centering
+\figph{eda_user_rating_count.png}
+\vspace{3mm}
+\caption[Số lượt đánh giá theo người dùng]{Phân bố số lượt đánh giá của từng người dùng trên thang log--log.}
+\label{fig:eda_user_activity}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figph{eda_movie_rating_count.png}
+\vspace{3mm}
+\caption[Số lượt đánh giá theo phim]{Phân bố số lượt đánh giá của từng bộ phim trên thang log--log.}
+\label{fig:eda_movie_popularity}
+\end{figure}
+
+Ngoài ra, nhóm tổng hợp số lượt đánh giá theo năm từ trường thời gian \texttt{timestamp}. Phân tích theo thời gian cho thấy dữ liệu không chỉ có chiều người dùng và phim mà còn có chiều thời gian. Vì vậy, khi chuẩn hóa Ratings, thời điểm đánh giá được giữ lại dưới dạng \texttt{event\_ts} và được chuyển thành \texttt{event\_year}. Trường năm này vừa hỗ trợ mô tả dữ liệu theo thời gian, vừa được sử dụng làm khóa phân hoạch khi ghi Parquet.
+
+Kết quả EDA cũng cho thấy độ thưa của ma trận người dùng--phim ở mức xấp xỉ \num{99,82}\%, như đã tính tại Mục~\ref{sec:dataset}. Cần lưu ý rằng độ thưa ở đây là đặc điểm cấu trúc của dữ liệu tương tác, không đồng nghĩa với việc các ô chưa có đánh giá là dữ liệu lỗi cần được điền giá trị. Trong bài toán lọc cộng tác, chính các tương tác đã quan sát được là đầu vào để mô hình học các nhân tố tiềm ẩn.
+
 \section{Khởi tạo SparkSession}
 \label{sec:spark_session}
-Mô đun \texttt{src/common/spark\_session.py} tạo một SparkSession dùng chung với các cấu hình chính:
-\begin{itemize}
-    \item \texttt{spark.serializer = KryoSerializer}: tuần tự hóa (serialization) nhanh và gọn hơn Java serializer mặc định, giảm chi phí shuffle.
-    \item \texttt{spark.sql.adaptive.enabled = true}: bật \gls{aqe} để gộp phân vùng (partition) nhỏ sau shuffle.
-    \item \texttt{spark.sql.shuffle.partitions}: \num{16} ở \texttt{dev}, \num{64} ở \texttt{prod}.
-    \item Bộ nhớ driver và executor: \SI{4}{GB} ở \texttt{dev}, \SI{8}{GB} ở \texttt{prod}.
-    \item Thư mục checkpoint \texttt{data/checkpoints/}, phục vụ \gls{als} (Mục~\ref{sec:checkpoint}).
-\end{itemize}
-Tham số \texttt{master} mặc định là \texttt{local[*]} và có thể ghi đè (ví dụ \texttt{local[1]}, \texttt{local[4]}) khi đo hiệu năng.
+
+Các tác vụ xử lý dữ liệu và huấn luyện mô hình được triển khai bằng Apache Spark. Mô-đun \texttt{src/common/spark\_session.py} cung cấp hàm \texttt{get\_spark\_session()} để khởi tạo phiên Spark dùng chung cho các thành phần của pipeline. Hàm này đọc cấu hình trong mục \texttt{spark} của tệp cấu hình môi trường, nhờ đó có thể thay đổi tài nguyên và tham số thực thi mà không phải sửa trực tiếp mã nguồn.
+
+Một số tham số chính gồm \texttt{master}, bộ nhớ driver và executor, số phân vùng shuffle, bộ tuần tự hóa và cơ chế tối ưu truy vấn thích ứng. Dự án sử dụng \texttt{KryoSerializer} để giảm chi phí tuần tự hóa dữ liệu khi trao đổi giữa các bước xử lý; bật \texttt{spark.sql.adaptive.enabled} để Spark có thể điều chỉnh kế hoạch thực thi dựa trên thống kê thu được trong lúc chạy; đồng thời đặt múi giờ phiên làm việc là UTC nhằm thống nhất cách chuyển đổi timestamp sang năm. Số phân vùng shuffle được cấu hình theo môi trường, với giá trị \num{16} ở \texttt{dev} và \num{64} ở \texttt{prod}. Bộ nhớ driver và executor cũng được khai báo theo cấu hình môi trường, thay vì cố định trong từng mô-đun.
+
+Đối với thuật toán ALS, Spark sử dụng thư mục \texttt{data/checkpoints/} làm nơi lưu checkpoint. Checkpoint giúp cắt bớt đồ thị phụ thuộc (lineage) sau các bước tính toán, hạn chế việc phải lần ngược một chuỗi phép biến đổi dài khi thuật toán thực hiện nhiều vòng lặp.
+
+Riêng tác vụ ETL được triển khai bằng một SparkSession có cấu hình cục bộ phù hợp với lần chạy trên máy phát triển. Cấu hình đã kiểm thử sử dụng \texttt{local[4]}, \texttt{spark.default.parallelism = 8}, \texttt{spark.sql.shuffle.partitions = 64}, bật AQE và đặt múi giờ UTC. Sau bước khử trùng lặp, dữ liệu Ratings được lưu tạm bằng chế độ \texttt{DISK\_ONLY} thay vì giữ toàn bộ tập dữ liệu trong bộ nhớ JVM. Cách làm này giảm áp lực bộ nhớ khi xử lý hơn \num{32} triệu dòng trên máy có tài nguyên giới hạn. Các tham số của lần chạy ETL cần được phân biệt với cấu hình dùng cho benchmark trên cụm hoặc môi trường \texttt{prod}; kết quả thời gian ở Mục~\ref{sec:etl_result} là kết quả chạy cục bộ, không phải kết quả đo trên cụm phân tán nhiều máy.
 
 \section{Pipeline ETL: CSV sang Parquet}
 \label{sec:etl}
-Mô đun \texttt{src/etl/download\_data.py} tải \texttt{ml-32m.zip} từ GroupLens và giải nén vào \texttt{data/raw/}, bỏ qua nếu dữ liệu đã có. Mô đun \texttt{src/etl/csv\_to\_parquet.py} thực hiện các bước:
-\begin{enumerate}
-    \item Đọc \gls{csv} với \textbf{schema tường minh} (\texttt{StructType}) thay vì \texttt{inferSchema}, tránh một lần quét toàn bộ tệp chỉ để đoán kiểu, và cố định kiểu \texttt{int}, \texttt{float}, \texttt{long}.
-    \item Đổi tên cột sang dạng \texttt{snake\_case} (\texttt{user\_id}, \texttt{movie\_id}).
-    \item Với \texttt{ratings}: tạo cột \texttt{year} từ \texttt{timestamp} để làm khóa phân hoạch (partitioning).
-    \item Với \texttt{movies}: tách năm phát hành khỏi tiêu đề bằng biểu thức chính quy \texttt{\textbackslash((\textbackslash d\{4\})\textbackslash)} thành \texttt{release\_year}, và tách chuỗi \texttt{genres} theo dấu \texttt{|} thành mảng.
-    \item Ghi Parquet nén \texttt{snappy}; bảng \texttt{ratings} phân hoạch theo \texttt{year}.
-\end{enumerate}
 
-\begin{lstlisting}[caption={Ghi bảng ratings ra Parquet phân hoạch theo năm}, label={lst:etl}]
+Quy trình trích xuất, biến đổi và nạp dữ liệu (extract, transform, load -- ETL) gồm hai mô-đun chính. Mô-đun \texttt{src/etl/download\_data.py} tải tệp \texttt{ml-32m.zip} từ GroupLens và giải nén vào thư mục dữ liệu thô theo cấu hình. Nếu dữ liệu đã được tải và giải nén, mô-đun có thể bỏ qua bước tải lại. Sau đó, \texttt{src/etl/csv\_to\_parquet.py} đọc \texttt{ratings.csv} và \texttt{movies.csv}, chuẩn hóa dữ liệu và ghi các bảng đầu ra vào \texttt{data/lake/}.
+
+\subsection{Đọc dữ liệu và khai báo lược đồ}
+
+Thay vì yêu cầu Spark tự suy luận kiểu dữ liệu bằng \texttt{inferSchema}, ETL khai báo lược đồ tường minh (explicit schema) thông qua \texttt{StructType}. Với Ratings, các trường nguồn \texttt{userId}, \texttt{movieId}, \texttt{rating} và \texttt{timestamp} lần lượt được đọc dưới kiểu \texttt{int}, \texttt{int}, \texttt{float} và \texttt{long}. Với Movies, \texttt{movieId} được đọc dưới kiểu \texttt{int}, còn \texttt{title} và \texttt{genres} được đọc dưới kiểu \texttt{string}. Khai báo trước lược đồ giúp thống nhất kiểu dữ liệu giữa các lần chạy và tránh bước quét bổ sung chỉ để suy luận kiểu.
+
+Sau khi đọc, tên các cột định danh được đổi sang dạng \texttt{snake\_case}, gồm \texttt{user\_id} và \texttt{movie\_id}. Riêng trường thời gian của Ratings được đổi tên thành \texttt{event\_ts} để phân biệt với những trường thời gian khác có thể xuất hiện trong các bảng của hệ thống.
+
+\subsection{Làm sạch và biến đổi Ratings}
+
+ETL loại bỏ các dòng có giá trị null tại những trường cần thiết, sau đó kiểm tra miền giá trị của \texttt{rating} và \texttt{event\_ts}. Một bản ghi chỉ được giữ lại khi điểm đánh giá nằm trong khoảng từ \num{0,5} đến \num{5,0} và timestamp lớn hơn \num{0}. Tiếp theo, cửa sổ (window) được phân hoạch theo cặp \texttt{(user\_id, movie\_id)} và sắp xếp giảm dần theo \texttt{event\_ts}. Nếu có nhiều bản ghi cho cùng một cặp người dùng--phim, ETL giữ bản ghi có thời điểm mới nhất.
+
+Từ \texttt{event\_ts}, ETL tạo trường \texttt{event\_year} bằng cách chuyển Unix timestamp sang năm theo múi giờ UTC. Bảng Ratings đầu ra gồm các trường \texttt{user\_id}, \texttt{movie\_id}, \texttt{rating}, \texttt{event\_ts} và \texttt{event\_year}. Việc giữ cả timestamp gốc đã chuẩn hóa và trường năm giúp các bước sau có thể sử dụng thời điểm chi tiết khi cần, đồng thời lọc theo năm thuận tiện hơn.
+
+\subsection{Biến đổi Movies}
+
+Với bảng Movies, ETL trích xuất năm phát hành từ phần cuối của \texttt{title} bằng biểu thức chính quy có dạng \texttt{(YYYY)}. Giá trị trích xuất được chuyển sang kiểu số nguyên và lưu trong cột \texttt{year}; nếu tiêu đề không chứa năm theo định dạng này, giá trị \texttt{year} được để null. Trường \texttt{genres} ban đầu là một chuỗi, trong đó các thể loại được phân tách bằng ký tự \texttt{|}. ETL tách chuỗi này thành mảng \texttt{array<string>}. Với giá trị null hoặc \texttt{(no genres listed)}, ETL chuyển thành mảng rỗng để thống nhất kiểu dữ liệu đầu ra.
+
+Sau biến đổi, bảng Movies gồm \texttt{movie\_id}, \texttt{title}, \texttt{genres} và \texttt{year}. Việc chuyển genres thành mảng giúp các bước phân tích theo thể loại có thể thao tác trực tiếp trên cấu trúc dữ liệu thay vì phải tách chuỗi lại ở mỗi lần đọc.
+
+\subsection{Ghi Parquet và tổ chức phân vùng}
+
+Hai bảng sau khi chuẩn hóa được ghi dưới định dạng Parquet với bộ nén \texttt{snappy}. Do bảng Movies có quy mô nhỏ hơn đáng kể, ETL dùng \texttt{coalesce(1)} để ghi bảng này thành một tệp dữ liệu chính. Với Ratings, dữ liệu được phân phối lại thành \num{32} phân vùng xử lý tương đối cân bằng trước khi ghi, sau đó sử dụng \texttt{partitionBy("event\_year")} để tạo các thư mục theo năm. Cần phân biệt số phân vùng xử lý nội bộ của Spark với số thư mục năm được tạo ở đầu ra: giá trị \num{32} là số phân vùng trước khi ghi, còn số thư mục thực tế phụ thuộc số năm khác nhau trong dữ liệu.
+
+Để tránh thay thế đầu ra Ratings hiện có bằng một kết quả ghi dở dang, ETL ghi dữ liệu mới vào thư mục tạm có hậu tố \texttt{\_\_staging}. Chỉ sau khi tác vụ ghi hoàn thành, thư mục đầu ra cũ mới được đổi tên làm bản dự phòng và thư mục tạm được chuyển thành thư mục đầu ra chính. Nếu thao tác thay thế gặp lỗi, mã nguồn có bước khôi phục thư mục dự phòng khi đầu ra mới chưa được tạo. Cách ghi theo giai đoạn này giúp giữ lại bản Parquet hoàn chỉnh trước đó trong trường hợp một lần chạy mới thất bại.
+
+Ví dụ rút gọn dưới đây minh họa cách tạo trường năm và ghi Ratings theo phân vùng. Tên cột trong đoạn mã được giữ đúng theo lược đồ đầu ra thực tế của ETL:
+
+\begin{lstlisting}[caption={Tạo event\_year và ghi Ratings ra Parquet phân vùng theo năm}, label={lst:etl}]
 ratings_df = (
-    spark.read.csv(path, header=True, schema=RATINGS_SCHEMA)
-    .withColumnRenamed("userId", "user_id")
-    .withColumnRenamed("movieId", "movie_id")
-    .withColumn("year", F.year(F.from_unixtime(F.col("timestamp"))))
+    cleaned_ratings
+    .withColumn("event_year", F.year(
+        F.from_unixtime(F.col("event_ts"))
+    ).cast(IntegerType()))
+    .select(
+        "user_id", "movie_id", "rating",
+        "event_ts", "event_year"
+    )
+    .persist(StorageLevel.DISK_ONLY)
 )
-(ratings_df.write.mode("overwrite")
-    .partitionBy("year")
+
+(ratings_df.repartition(32)
+    .write.mode("overwrite")
+    .partitionBy("event_year")
     .option("compression", "snappy")
-    .parquet(ratings_out))
+    .parquet(ratings_staging))
 \end{lstlisting}
 
-\dy{(Quang) Bổ sung số đo: dung lượng Parquet so với CSV, thời gian chạy ETL ở prod, số thư mục phân hoạch theo năm.}
+\subsection{Kết quả thực nghiệm của ETL}
+\label{sec:etl_result}
+
+ETL được chạy thử trên máy phát triển ở chế độ local với cấu hình Spark nêu tại Mục~\ref{sec:spark_session}. Kết quả ghi nhận \num{32000204} dòng Ratings đầu vào và \num{32000204} dòng Ratings hợp lệ sau bước làm sạch; bảng Movies có \num{87585} dòng. Trong lần chạy này, số dòng bị loại do dữ liệu không hợp lệ hoặc trùng lặp là \num{0}. Dữ liệu Ratings được ghi thành \num{29} thư mục phân vùng theo \texttt{event\_year}.
+
+Dung lượng được thống kê trên hai tệp đầu vào thực sự tham gia ETL, gồm \texttt{ratings.csv} và \texttt{movies.csv}, là \SI{840,49}{MB}. Sau khi chuyển đổi, tổng dung lượng hai bảng Parquet tương ứng là \SI{333,47}{MB}. Tỷ lệ giữa dung lượng CSV và Parquet đạt khoảng \num{2,52} lần, tương đương dung lượng giảm khoảng \SI{60,3}{\percent}. Thời gian hoàn thành lần chạy được ghi nhận là \SI{123,68}{\second}. Các chỉ số được tóm tắt trong Bảng~\ref{tab:etl_result}.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả chạy ETL trên môi trường phát triển}
+\label{tab:etl_result}
+\begin{tabular}{l r}
+\toprule
+\textbf{Chỉ tiêu} & \textbf{Kết quả} \\
+\midrule
+Số dòng Ratings đầu vào & \num{32000204} \\
+Số dòng Ratings sau làm sạch & \num{32000204} \\
+Số dòng bị loại (không hợp lệ hoặc trùng lặp) & \num{0} \\
+Số dòng Movies & \num{87585} \\
+Số thư mục phân vùng theo \texttt{event\_year} & \num{29} \\
+Dung lượng CSV của Ratings và Movies & \SI{840,49}{MB} \\
+Dung lượng Parquet của Ratings và Movies & \SI{333,47}{MB} \\
+Tỷ lệ dung lượng CSV/Parquet & \num{2,52} lần \\
+Mức giảm dung lượng & \SI{60,3}{\percent} \\
+Thời gian chạy ETL & \SI{123,68}{\second} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kết quả cho thấy ETL đã hoàn thành việc chuyển đổi hai bảng chính mà không làm giảm số dòng Ratings trong lần chạy được ghi nhận. Parquet cũng giúp giảm đáng kể dung lượng lưu trữ so với hai tệp CSV đầu vào, đồng thời cung cấp kiểu dữ liệu rõ ràng và cấu trúc phân vùng theo năm cho các bước xử lý tiếp theo. Tuy nhiên, thời gian \SI{123,68}{\second} là số đo trên cấu hình local của máy phát triển; kết quả này không được xem là benchmark của một cụm Spark nhiều nút hoặc môi trường \texttt{prod}.
+
+Thống kê của lần chạy được ghi ra \texttt{data/output/etl\_stats.json}, gồm môi trường, số dòng đầu vào và đầu ra, số dòng bị loại, số phân vùng năm, dung lượng trước và sau chuyển đổi, tỷ lệ nén và thời gian thực thi. Tệp này hỗ trợ đối chiếu kết quả giữa các lần chạy mà không phải suy ra số liệu trực tiếp từ log.
 
 \section{Hợp đồng dữ liệu}
 \label{sec:contract}
-Để ba thành viên phát triển song song, nhóm cố định lược đồ của các bảng trung gian (Bảng~\ref{tab:contract}). Mỗi khối chỉ đọc và ghi theo hợp đồng này.
+
+Để các thành viên có thể phát triển từng thành phần song song mà không phụ thuộc vào cách cài đặt bên trong của nhau, nhóm thống nhất lược đồ và đường dẫn của các bảng trung gian. Mỗi khối trong pipeline có trách nhiệm đọc đúng cấu trúc đầu vào và tạo đầu ra theo hợp đồng đã thống nhất. Bảng~\ref{tab:contract} tổng hợp các đường dẫn và trường dữ liệu chính.
 
 \begin{table}[H]
 \centering
@@ -101,15 +206,20 @@ ratings_df = (
 \small
 \begin{tabularx}{\textwidth}{l X}
 \toprule
-\textbf{Đường dẫn} & \textbf{Lược đồ} \\
+\textbf{Đường dẫn} & \textbf{Lược đồ / nội dung} \\
 \midrule
-\texttt{data/lake/ratings/} & \texttt{user\_id} int, \texttt{movie\_id} int, \texttt{rating} float, \texttt{timestamp} long, \texttt{year} int (phân hoạch) \\
-\texttt{data/lake/movies/} & \texttt{movie\_id} int, \texttt{title} string, \texttt{genres} array<string>, \texttt{release\_year} int \\
+\texttt{data/lake/ratings/} & \texttt{user\_id} int, \texttt{movie\_id} int, \texttt{rating} float, \texttt{event\_ts} long, \texttt{event\_year} int (khóa phân vùng) \\
+\texttt{data/lake/movies/} & \texttt{movie\_id} int, \texttt{title} string, \texttt{genres} \texttt{array<string>}, \texttt{year} int \\
 \texttt{data/output/topn\_recommendations.parquet} & \texttt{user\_id} int, \texttt{movie\_id} int, \texttt{score} float, \texttt{rank} int \\
 \texttt{data/output/popular\_movies.parquet} & \texttt{movie\_id}, \texttt{num\_ratings}, \texttt{avg\_rating}, \texttt{bayes\_score}, \texttt{rank} \\
 \texttt{data/output/movie\_clusters.parquet} & \texttt{movie\_id} int, \texttt{cluster} int \\
-\texttt{data/output/metrics.json} & siêu tham số (hyperparameter), \texttt{rmse}, \texttt{als\_ranking}, \texttt{als\_filtered\_ranking}, \texttt{popularity\_baseline\_ranking}, \texttt{cold\_start} \\
+\texttt{data/output/metrics.json} & Siêu tham số (hyperparameter), \texttt{rmse}, \texttt{als\_ranking}, \texttt{als\_filtered\_ranking}, \texttt{popularity\_baseline\_ranking}, \texttt{cold\_start} \\
 \texttt{data/output/benchmark\_results.csv} & \texttt{benchmark\_type}, \texttt{cores}, \texttt{sample\_fraction}, \texttt{als\_train\_sec}, \texttt{total\_sec}, \texttt{speedup}, \texttt{efficiency} \\
+\texttt{data/output/etl\_stats.json} & \texttt{environment}, số dòng Ratings/Movies, số dòng bị loại, số phân vùng năm, dung lượng CSV/Parquet, tỷ lệ nén và thời gian ETL \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+Trong hợp đồng này, \texttt{event\_year} là trường dùng để phân vùng vật lý của bảng Ratings; khi đọc thư mục Parquet bằng Spark, trường phân vùng vẫn được khôi phục trong DataFrame. Tương tự, \texttt{year} trong bảng Movies là năm phát hành được trích xuất từ tiêu đề phim, không phải năm phát sinh lượt đánh giá. Việc phân biệt hai trường này giúp tránh nhầm lẫn giữa thời gian tương tác và thông tin mô tả phim.
+
+Các đường dẫn trong bảng là giao diện trao đổi dữ liệu giữa các khối. Nếu một thành phần thay đổi tên cột, kiểu dữ liệu hoặc vị trí đầu ra, thay đổi đó cần được thống nhất với các thành viên phụ trách những khối sử dụng dữ liệu tương ứng trước khi cập nhật mã nguồn.
