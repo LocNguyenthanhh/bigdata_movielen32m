@@ -1,0 +1,9 @@
+movie_id,user_id,rating,timestamp,title,genres
+31,2,5.0,836423902,Dangerous Minds (1995),['Drama']
+34,2,5.0,836423429,Babe (1995),"['Children', 'Drama']"
+39,2,5.0,836423445,Clueless (1995),"['Comedy', 'Romance']"
+48,2,5.0,836423886,Pocahontas (1995),"['Animation', 'Children', 'Drama', 'Musical', 'Romance']"
+185,2,5.0,836423308,"Net, The (1995)","['Action', 'Crime', 'Thriller']"
+186,2,5.0,836423602,Nine Months (1995),"['Comedy', 'Romance']"
+207,2,5.0,836424010,"Walk in the Clouds, A (1995)","['Drama', 'Romance']"
+218,2,5.0,836423984,Boys on the Side (1995),"['Comedy', 'Drama']"

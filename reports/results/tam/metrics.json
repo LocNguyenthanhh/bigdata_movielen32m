@@ -1,0 +1,66 @@
+{
+  "environment": "prod",
+  "sample_fraction": 1.0,
+  "rank": 20,
+  "max_iter": 10,
+  "reg_param": 0.1,
+  "train_time_sec": 65.96,
+  "tuning_best": {
+    "rank": 20,
+    "reg_param": 0.1,
+    "rmse": 0.8099,
+    "train_time_sec": 43.42,
+    "note": "chọn thay cho cấu hình tốt nhất theo validation do giới hạn đĩa"
+  },
+  "rmse": 0.8109,
+  "rmse_clipped": 0.8108,
+  "ranking_protocol": {
+    "split_strategy": "random",
+    "relevance_threshold": 4.0,
+    "user_sample": 5000,
+    "eval_users": 4986,
+    "excluded_cold_users": 0,
+    "total_catalog_items": 57671
+  },
+  "als_ranking": {
+    "ranking_eval_users": 4986,
+    "users_with_empty_recs": 0,
+    "catalog_coverage": 0.0181,
+    "precision@10": 0.0,
+    "ndcg@10": 0.0,
+    "precision@20": 0.0,
+    "ndcg@20": 0.0
+  },
+  "als_filtered_ranking": {
+    "ranking_eval_users": 4986,
+    "users_with_empty_recs": 1140,
+    "catalog_coverage": 0.0113,
+    "precision@10": 0.0152,
+    "ndcg@10": 0.0229,
+    "precision@20": 0.0086,
+    "ndcg@20": 0.0213,
+    "min_item_ratings": 99.0,
+    "eligible_items": 6299
+  },
+  "popularity_baseline_ranking": {
+    "ranking_eval_users": 4986,
+    "users_with_empty_recs": 0,
+    "catalog_coverage": 0.0013,
+    "precision@10": 0.0509,
+    "ndcg@10": 0.0642,
+    "precision@20": 0.044,
+    "ndcg@20": 0.0701
+  },
+  "cold_start": {
+    "test_rows": 1600473,
+    "test_users": 50117,
+    "cold_users": 0,
+    "cold_user_rows": 0,
+    "cold_item_rows": 4995,
+    "cold_rows": 4995,
+    "cold_rows_ratio": 0.003121,
+    "global_mean_rating": 3.5366,
+    "rmse_cold_rows_bayesian_fallback": 1.2441,
+    "rmse_cold_rows_global_mean": 1.2441
+  }
+}

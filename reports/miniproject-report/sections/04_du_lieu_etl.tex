@@ -259,7 +259,7 @@ Thống kê của lần chạy được ghi vào \texttt{data/output/etl\_stats.
 \midrule
 \texttt{data/lake/ratings/} & \texttt{user\_id} int, \texttt{movie\_id} int, \texttt{rating} float, \texttt{event\_ts} long, \texttt{event\_year} int (trường phân vùng) \\
 \texttt{data/lake/movies/} & \texttt{movie\_id} int, \texttt{title} string, \texttt{genres} \texttt{array<string>}, \texttt{year} int \\
-\texttt{data/output/topn\_recommendations.parquet} & \texttt{user\_id} int, \texttt{movie\_id} int, \texttt{score} float, \texttt{rank} int \\
+\texttt{data/output/topn\_recommendations\allowbreak.parquet} & \texttt{user\_id} int, \texttt{movie\_id} int, \texttt{score} float, \texttt{rank} int \\
 \texttt{data/output/popular\_movies.parquet} & \texttt{movie\_id}, \texttt{num\_ratings}, \texttt{avg\_rating}, \texttt{bayes\_score}, \texttt{rank} \\
 \texttt{data/output/movie\_clusters.parquet} & \texttt{movie\_id} int, \texttt{cluster} int \\
 \texttt{data/output/metrics.json} & Siêu tham số (hyperparameter), \texttt{rmse}, \texttt{als\_ranking}, \texttt{als\_filtered\_ranking}, \texttt{popularity\_baseline\_ranking}, \texttt{cold\_start} \\

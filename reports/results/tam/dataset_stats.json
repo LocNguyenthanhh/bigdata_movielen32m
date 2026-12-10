@@ -1,0 +1,9 @@
+{
+  "ratings": 8004749,
+  "train_rows": 6404276,
+  "test_rows": 1600473,
+  "users": 50161,
+  "movies_rated": 62200,
+  "movies_total": 87585,
+  "sparsity": 0.9974343869973412
+}

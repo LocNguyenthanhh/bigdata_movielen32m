@@ -1,0 +1,38 @@
+{
+  "protocol": {
+    "eval_users": 5000,
+    "relevance_threshold": 4.0,
+    "candidates_per_user": 320,
+    "total_catalog_items": 57671,
+    "min_item_ratings": 99.0,
+    "eligible_items": 6299,
+    "rank": 20
+  },
+  "popularity_baseline": {
+    "ranking_eval_users": 5000,
+    "users_with_empty_recs": 0,
+    "catalog_coverage": 0.0011,
+    "precision@10": 0.0513,
+    "ndcg@10": 0.0641,
+    "precision@20": 0.0444,
+    "ndcg@20": 0.0704
+  },
+  "als_raw": {
+    "ranking_eval_users": 5000,
+    "users_with_empty_recs": 0,
+    "catalog_coverage": 0.0182,
+    "precision@10": 0.0,
+    "ndcg@10": 0.0,
+    "precision@20": 0.0,
+    "ndcg@20": 0.0
+  },
+  "als_filtered": {
+    "ranking_eval_users": 5000,
+    "users_with_empty_recs": 0,
+    "catalog_coverage": 0.0245,
+    "precision@10": 0.0411,
+    "ndcg@10": 0.0471,
+    "precision@20": 0.0444,
+    "ndcg@20": 0.0633
+  }
+}

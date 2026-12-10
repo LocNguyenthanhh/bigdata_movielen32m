@@ -1,0 +1,30 @@
+{
+  "n_items": 12314,
+  "scan": [
+    {
+      "k": 5,
+      "silhouette": 0.1891,
+      "wssse": 5794.63
+    },
+    {
+      "k": 8,
+      "silhouette": 0.1455,
+      "wssse": 5329.55
+    },
+    {
+      "k": 10,
+      "silhouette": 0.1419,
+      "wssse": 5092.24
+    },
+    {
+      "k": 12,
+      "silhouette": 0.1239,
+      "wssse": 4923.24
+    },
+    {
+      "k": 15,
+      "silhouette": 0.1156,
+      "wssse": 4732.52
+    }
+  ]
+}

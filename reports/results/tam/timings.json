@@ -1,0 +1,7 @@
+{
+  "load_split_sec": 20.5,
+  "final_train_sec": 66.0,
+  "evaluate_sec": 221.0,
+  "kmeans_sec": 229.6,
+  "total_sec": 502.3
+}

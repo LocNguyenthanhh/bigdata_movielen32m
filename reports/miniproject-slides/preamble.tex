@@ -1,13 +1,23 @@
-% Giao diện slide: Beamer Boadilla, màu HCMUT, logo BK góc phải trên. Build bằng XeLaTeX.
-\usepackage{fontspec}
-\usepackage[vietnamese]{babel}
-\setsansfont{texgyreheros}[
-    Extension=.otf,
-    UprightFont=*-regular,
-    BoldFont=*-bold,
-    ItalicFont=*-italic,
-    BoldItalicFont=*-bolditalic]
-\setmonofont{lmmono10}[Extension=.otf, UprightFont=*-regular]
+% Giao diện slide: Beamer Boadilla, màu HCMUT, logo BK góc phải trên.
+% Build được bằng cả pdflatex và XeLaTeX.
+\usepackage{iftex}
+\ifPDFTeX
+    \usepackage[utf8]{inputenc}
+    \usepackage[T5]{fontenc}
+    \usepackage[vietnamese]{babel}
+    \usepackage{helvet}
+    \renewcommand{\familydefault}{\sfdefault}
+\else
+    \usepackage{fontspec}
+    \usepackage[vietnamese]{babel}
+    \setsansfont{texgyreheros}[
+        Extension=.otf,
+        UprightFont=*-regular,
+        BoldFont=*-bold,
+        ItalicFont=*-italic,
+        BoldItalicFont=*-bolditalic]
+    \setmonofont{lmmono10}[Extension=.otf, UprightFont=*-regular]
+\fi
 
 \usetheme{Boadilla}
 \definecolor{bkblue}{RGB}{3,41,144}
