@@ -44,11 +44,11 @@
   \begin{itemize}
     \item Pipeline đầu cuối chạy bằng một lệnh: CSV $\rightarrow$ Parquet Data Lake $\rightarrow$
       Spark ALS $\rightarrow$ Top N, cold start $\rightarrow$ HPC Benchmark.
-    \item Bảng số chính so với mục tiêu: \todo{RMSE, NDCG@10 so với baseline (metrics.json);
-      thời gian huấn luyện 32M dòng; Speedup và Efficiency ở 4 nhân (benchmark\_results.csv).}
-    \item Bài học: \todo{2 đến 3 ý, ví dụ phần tuần tự (I/O, driver, shuffle) giới hạn Speedup theo
-      Amdahl; Parquet và schema tường minh giúp chạy được 32M dòng mà không OOM; cá nhân hóa của ALS
-      vượt hẳn baseline phổ biến.}
+    \item Mô hình: ALS rank 20 đạt RMSE \num{0,8109}; lọc phim ít đánh giá đưa NDCG@20 từ 0 lên
+      \num{0,0633} (khoảng \SI{90}{\percent} baseline phổ biến), độ phủ danh mục gấp 22 lần.
+    \item Hiệu năng: \todo{Speedup và Efficiency ở 4 nhân, thời gian huấn luyện 32M dòng (benchmark\_results.csv).}
+    \item Bài học: RMSE tốt chưa chắc xếp hạng tốt, phải đo bằng NDCG và so với baseline;
+      \todo{1 ý về phần tuần tự (I/O, driver, shuffle) giới hạn Speedup theo Amdahl.}
   \end{itemize}
   \note{0:45 cùng khung kế tiếp. Lộc trình bày, là người nói cuối.}
 \end{frame}

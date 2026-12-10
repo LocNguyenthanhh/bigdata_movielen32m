@@ -1,0 +1,11 @@
+cluster,size,top_genres,sample_titles
+0,983,"Comedy (0.53), Children (0.34), Adventure (0.32)","Jurassic Park (1993) | Toy Story (1995) | Shrek (2001) | Lion King, The (1994) | Aladdin (1992)"
+1,1231,"Drama (0.75), Comedy (0.3), Romance (0.25)","Eternal Sunshine of the Spotless Mind (2004) | Amelie (Fabuleux destin d'Amélie Poulain, Le) (2001) | Requiem for a Dream (2000) | Edward Scissorhands (1990) | Lost in Translation (2003)"
+2,1105,"Comedy (0.52), Action (0.38), Thriller (0.23)","Ace Ventura: Pet Detective (1994) | Mask, The (1994) | Batman Forever (1995) | Ace Ventura: When Nature Calls (1995) | Happy Gilmore (1996)"
+3,1623,"Drama (0.48), Comedy (0.32), Thriller (0.29)","Pulp Fiction (1994) | Matrix, The (1999) | Silence of the Lambs, The (1991) | Star Wars: Episode IV - A New Hope (1977) | Fight Club (1999)"
+4,1462,"Drama (0.43), Thriller (0.43), Action (0.4)",Independence Day (a.k.a. ID4) (1996) | True Lies (1994) | Speed (1994) | Mission: Impossible (1996) | Die Hard: With a Vengeance (1995)
+5,904,"Comedy (0.59), Romance (0.33), Drama (0.29)",While You Were Sleeping (1995) | Charlie's Angels (2000) | Legally Blonde (2001) | Miss Congeniality (2000) | Casper (1995)
+6,1341,"Drama (0.59), Comedy (0.26), Romance (0.19)","Godfather, The (1972) | One Flew Over the Cuckoo's Nest (1975) | Godfather: Part II, The (1974) | Babe (1995) | Crouching Tiger, Hidden Dragon (Wo hu cang long) (2000)"
+7,1356,"Drama (0.74), Comedy (0.31), Romance (0.25)","Shawshank Redemption, The (1994) | Forrest Gump (1994) | Schindler's List (1993) | Braveheart (1995) | Fugitive, The (1993)"
+8,1246,"Drama (0.7), Comedy (0.22), Thriller (0.16)","Fargo (1996) | Blade Runner (1982) | Taxi Driver (1976) | Clockwork Orange, A (1971) | Being John Malkovich (1999)"
+9,1063,"Horror (0.54), Thriller (0.35), Comedy (0.3)","Dumb & Dumber (Dumb and Dumber) (1994) | Austin Powers: The Spy Who Shagged Me (1999) | Blair Witch Project, The (1999) | Mars Attacks! (1996) | Starship Troopers (1997)"

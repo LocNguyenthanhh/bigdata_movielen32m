@@ -1,0 +1,7 @@
+{
+  "rank": 20,
+  "reg_param": 0.1,
+  "rmse": 0.8099,
+  "train_time_sec": 43.42,
+  "note": "chọn thay cho cấu hình tốt nhất theo validation do giới hạn đĩa"
+}
