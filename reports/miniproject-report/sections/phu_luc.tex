@@ -6,7 +6,7 @@
 \chapter{Tái lập thực nghiệm}
 \label{app:tai_lap}
 \thispagestyle{fancy}
-Yêu cầu: Python 3.10 hoặc 3.11, Java 8/11/17 (Spark 3.5 không chạy trên Java 24 trở lên), RAM từ \SI{8}{GB} cho \texttt{dev} và từ \SI{16}{GB} cho \texttt{prod}. Trên Windows cần thêm \texttt{winutils.exe} trong \texttt{HADOOP\_HOME\textbackslash bin} để Spark ghi tệp; có thể dùng WSL hoặc Google Colab thay thế. \dy{(Lộc) Ghi commit/tag dùng cho kết quả trong báo cáo và thời gian chạy từng lệnh.}
+Yêu cầu: Python 3.10--3.12 (đã kiểm chứng trên 3.12.10), Java 8/11/17 (Spark 3.5 không chạy trên Java 24 trở lên; thực nghiệm chạy trên OpenJDK 17.0.21.1), RAM từ \SI{8}{GB} cho \texttt{dev} và từ \SI{16}{GB} cho \texttt{prod}. Trên Windows cần thêm \texttt{winutils.exe} trong \texttt{HADOOP\_HOME\textbackslash bin} để Spark ghi tệp và nên trỏ \texttt{SPARK\_LOCAL\_DIRS} sang ổ đĩa còn nhiều dung lượng; có thể dùng WSL hoặc Google Colab thay thế. Thời gian chạy thực tế ở cấu hình \texttt{prod} (100\% 32M dòng): \gls{etl} hết \SI{123,68}{s} trên máy chạy \gls{etl} ở Chương 4 và \SI{178,98}{s} trên máy đo hiệu năng, E0 I/O mất khoảng \SI{8}{s}, còn toàn bộ E3 + E4 (gồm lượt khởi động và 3 lần lặp mỗi cấu hình) mất khoảng 95 phút.
 
 \begin{lstlisting}[language=bash, caption={Các lệnh tái lập E1 đến E4}, label={lst:tai_lap}, escapeinside={(*}{*)}]
 pip install -r requirements.txt
