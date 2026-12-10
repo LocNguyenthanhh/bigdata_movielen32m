@@ -137,13 +137,15 @@ def plot_benchmark_results(
             label=f"Lý thuyết Amdahl ($f \\approx {seq_s * 100:.1f}$% tuần tự)",
         )
         if np.any(speedup_std > 0):
+            yerr_low = np.minimum(speedup_std, actual_speedup)
             ax.errorbar(
                 cores,
                 actual_speedup,
-                yerr=speedup_std,
+                yerr=[yerr_low, speedup_std],
                 marker="o",
                 markersize=8,
                 capsize=4,
+                elinewidth=1.4,
                 color="#1f78b4",
                 linewidth=2.5,
                 label="Thực nghiệm Spark MLlib ALS (± std)",
@@ -159,11 +161,13 @@ def plot_benchmark_results(
                 label="Thực nghiệm Spark MLlib ALS",
             )
 
+        max_core = int(np.max(cores))
         for c, sp in zip(cores, actual_speedup):
+            xytext = (-18, 8) if len(cores) > 1 and int(c) == max_core else (0, 9)
             ax.annotate(
                 f"{sp:.2f}x",
                 xy=(c, sp),
-                xytext=(0, 9),
+                xytext=xytext,
                 textcoords="offset points",
                 ha="center",
                 fontsize=9.5,
@@ -175,6 +179,7 @@ def plot_benchmark_results(
         ax.set_xlabel("Số nhân xử lý (Cores - $p$)", fontsize=11)
         ax.set_ylabel("Hệ số tăng tốc Speedup ($S_p = T_1 / T_p$)", fontsize=11)
         ax.set_xticks(cores)
+        ax.set_ylim(0, max(float(max_core), float(np.max(actual_speedup + speedup_std))) * 1.12)
         ax.grid(True, linestyle="--", alpha=0.5)
         ax.legend(loc="upper left", frameon=True)
         _apply_watermark(fig, watermark_active)
@@ -263,13 +268,15 @@ def plot_benchmark_results(
         color_tp = "#4daf4a"
 
         if np.any(total_std > 0):
+            yerr_low = np.minimum(total_std, total_sec)
             ax1.errorbar(
                 pcts,
                 total_sec,
-                yerr=total_std,
+                yerr=[yerr_low, total_std],
                 marker="s",
                 markersize=8,
                 capsize=4,
+                elinewidth=1.4,
                 color=color_time,
                 linewidth=2.5,
                 label="Tổng thời gian thực thi (s ± std)",
@@ -277,13 +284,16 @@ def plot_benchmark_results(
         else:
             ax1.plot(pcts, total_sec, marker="s", markersize=8, color=color_time, linewidth=2.5, label="Tổng thời gian thực thi (s)")
 
+        max_pct = float(np.max(pcts))
         for x, y in zip(pcts, total_sec):
-            ax1.annotate(f"{y:.1f}s", xy=(x, y), xytext=(0, 9), textcoords="offset points", ha="center", color=color_time, fontweight="bold")
+            xytext = (-24, 6) if len(pcts) > 1 and float(x) == max_pct else (0, 9)
+            ax1.annotate(f"{y:.1f}s", xy=(x, y), xytext=xytext, textcoords="offset points", ha="center", color=color_time, fontweight="bold")
 
         ax1.set_xlabel("Quy mô dữ liệu (% của 32.000.204 bản ghi MovieLens)", fontsize=11)
         ax1.set_ylabel("Thời gian thực thi (giây)", color=color_time, fontsize=11)
         ax1.tick_params(axis="y", labelcolor=color_time)
-        ax1.set_ylim(0, max(total_sec) * 1.18)
+        ax1.set_ylim(0, max(float(np.max(total_sec + total_std)), float(np.max(total_sec))) * 1.12)
+        ax1.set_xlim(0, 108)
         ax1.set_xticks(pcts)
         ax1.set_xticklabels([f"{int(p)}%\n({p * 0.32:.1f}M)" for p in pcts])
         ax1.grid(True, linestyle="--", alpha=0.5)
