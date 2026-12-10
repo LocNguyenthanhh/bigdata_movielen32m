@@ -46,9 +46,9 @@
       Spark ALS $\rightarrow$ Top N, cold start $\rightarrow$ HPC Benchmark.
     \item Mô hình: ALS rank 20 đạt RMSE \num{0,8109}; lọc phim ít đánh giá đưa NDCG@20 từ 0 lên
       \num{0,0633} (khoảng \SI{90}{\percent} baseline phổ biến), độ phủ danh mục gấp 22 lần.
-    \item Hiệu năng: \todo{Speedup và Efficiency ở 4 nhân, thời gian huấn luyện 32M dòng (benchmark\_results.csv).}
+    \item Hiệu năng (100\% 32M, không OOM): Data Scaling \SI{18,78}{\second} (\SI{5}{\percent}) $\rightarrow$ \SI{60,51}{\second} (\SI{50}{\percent}, \num{264483} rec/s) và \SI{118,8}{\second}--\SI{130,4}{\second} ổn định ở \SI{100}{\percent}; Speedup $S_2=\num{1,75}\times$ ($E_2=\SI{87,5}{\percent}$), $S_4=\num{1,37}\times$ ($E_4=\SI{34,2}{\percent}$, 2 lượt ổn định \SI{137,6}{\second}--\SI{172,2}{\second}).
     \item Bài học: RMSE tốt chưa chắc xếp hạng tốt, phải đo bằng NDCG và so với baseline;
-      \todo{1 ý về phần tuần tự (I/O, driver, shuffle) giới hạn Speedup theo Amdahl.}
+      ở quy mô 32M trên một máy, chi phí shuffle, áp lực bộ nhớ/GC và checkpoint mới là nút cổ chai giới hạn Speedup theo Amdahl.
   \end{itemize}
   \note{0:45 cùng khung kế tiếp. Lộc trình bày, là người nói cuối.}
 \end{frame}
