@@ -18,7 +18,7 @@ Các thực nghiệm được tiến hành ở chế độ cục bộ (\texttt{l
 Hệ điều hành & Windows 11 x86\_64 (64-bit) \\
 Vi xử lý (CPU) & Intel Core i5-1235U (10 nhân vật lý / 12 luồng logic) \\
 Bộ nhớ (RAM) & \SI{15,69}{\giga\byte}; cấu hình Driver/Executor: \SI{4}{\giga\byte} (\texttt{dev}), \SI{8}{\giga\byte} (\texttt{prod}), bật checkpoint và \texttt{SPARK\_LOCAL\_DIRS} trên ổ D \\
-Môi trường thực thi & Python 3.12.10 (hỗ trợ 3.10--3.12), PySpark 3.5.3, Java OpenJDK 17.0.21.1 (Spark 3.5 yêu cầu JDK $\le 17$, tránh lỗi SecurityManager trên JDK $\ge 22$) \\
+Môi trường thực thi & Python 3.12.10 (hỗ trợ 3.10 đến 3.12), PySpark 3.5.3, Java OpenJDK 17.0.21.1 (Spark 3.5 yêu cầu JDK $\le 17$, tránh lỗi SecurityManager trên JDK $\ge 22$) \\
 Tối ưu hóa Spark & \texttt{KryoSerializer}, \gls{aqe}, \texttt{checkpointInterval = 5}, múi giờ \texttt{UTC} \\
 Giao thức đo E3 và E4 & Cô lập \texttt{SparkSession} cho từng \texttt{local[p]}; lấy mẫu (sampling) băm tất định; \num{1} lượt \emph{warm up} JVM/JIT + \num{3} lượt đo chính thức (ghi Mean $\pm$ Std) \\
 \bottomrule
@@ -44,7 +44,7 @@ E4 & Strong Scaling (Speedup, Efficiency, Karp Flatt $e(p)$) với \texttt{local
 
 \section{E0: Hiệu năng I/O và nén dữ liệu}
 \label{sec:e0}
-Kết quả từ \texttt{etl\_stats.json} và \texttt{io\_benchmark.json} (Bảng~\ref{tab:e0_io}) cho thấy quá trình \gls{etl} trên toàn bộ \num{32000204} lượt đánh giá và \num{87585} phim (loại bỏ \num{0} bản ghi lỗi hoặc trùng lặp, phân hoạch thành \num{29} thư mục theo \texttt{event\_year}) hoàn tất trong \SI{178,98}{s} trên máy đo hiệu năng (so với \SI{123,68}{s} trên máy thực hiện Chương 4 với phần cứng khác biệt, cùng cho kết quả nén dung lượng từ \SI{840,49}{MB} \gls{csv} xuống \SI{333,47}{MB} Parquet \texttt{snappy}, tỷ lệ \num{2,52}$\times$; riêng bảng \texttt{ratings} giảm từ \SI{836,45}{MB} xuống \SI{331,27}{MB}, tỷ lệ \num{2,53}$\times$). Khi đọc bằng Spark, thời gian quét toàn phần 32M dòng giảm từ \SI{3,30}{s} (\gls{csv}) xuống \SI{2,56}{s} (Parquet), và khi lọc 1 năm (\texttt{event\_year = 2020}, \num{1688159} dòng), cơ chế Partition Pruning chỉ mất \SI{0,224}{s} --- nhanh hơn \num{14,7}$\times$ so với quét \gls{csv}. Ngược lại, Pandas tiêu tốn đỉnh RAM \SI{70,88}{MB} ở 1M dòng (\SI{0,38}{s}) và \SI{230,39}{MB} ở 5M dòng (\SI{1,43}{s}); ngoại suy tuyến tính lên 32M dòng cần \SI{1474,5}{MB} RAM chỉ riêng cho bước đọc và gom nhóm cơ bản, dễ gây \gls{oom} khi thực hiện thêm các phép nối bảng hoặc phân rã ma trận trên máy có RAM hạn chế.
+Kết quả từ \texttt{etl\_stats.json} và \texttt{io\_benchmark.json} (Bảng~\ref{tab:e0_io}) cho thấy quá trình \gls{etl} trên toàn bộ \num{32000204} lượt đánh giá và \num{87585} phim (loại bỏ \num{0} bản ghi lỗi hoặc trùng lặp, phân hoạch thành \num{29} thư mục theo \texttt{event\_year}) hoàn tất trong \SI{178,98}{s} trên máy đo hiệu năng (so với \SI{123,68}{s} trên máy thực hiện Chương 4 với phần cứng khác biệt, cùng cho kết quả nén dung lượng từ \SI{840,49}{MB} \gls{csv} xuống \SI{333,47}{MB} Parquet \texttt{snappy}, tỷ lệ \num{2,52}$\times$; riêng bảng \texttt{ratings} giảm từ \SI{836,45}{MB} xuống \SI{331,27}{MB}, tỷ lệ \num{2,53}$\times$). Khi đọc bằng Spark, thời gian quét toàn phần 32M dòng giảm từ \SI{3,30}{s} (\gls{csv}) xuống \SI{2,56}{s} (Parquet), và khi lọc 1 năm (\texttt{event\_year = 2020}, \num{1688159} dòng), cơ chế Partition Pruning chỉ mất \SI{0,224}{s}, nhanh hơn \num{14,7}$\times$ so với quét \gls{csv}. Ngược lại, Pandas tiêu tốn đỉnh RAM \SI{70,88}{MB} ở 1M dòng (\SI{0,38}{s}) và \SI{230,39}{MB} ở 5M dòng (\SI{1,43}{s}); ngoại suy tuyến tính lên 32M dòng cần \SI{1474,5}{MB} RAM chỉ riêng cho bước đọc và gom nhóm cơ bản, dễ gây \gls{oom} khi thực hiện thêm các phép nối bảng hoặc phân rã ma trận trên máy có RAM hạn chế.
 
 \begin{table}[H]
 \centering
@@ -66,7 +66,7 @@ Pandas 1M / 5M dòng & Đọc và gom nhóm dữ liệu & \SI{70,88}{MB} / \SI{2
 \end{table}
 
 \subsection*{Cấu hình chạy phần mô hình (E1, E2)}
-E1 và E2 chạy trên máy Intel Core i7-1185G7 (4 nhân, 8 luồng), RAM \SI{32}{GB}, Windows 11, JDK 17, PySpark 3.5.3, \texttt{local[*]}, bộ nhớ driver \SI{8}{GB}, cấu hình \texttt{prod} (\texttt{maxIter=10}). Máy chỉ còn khoảng \SI{2}{GB} đến \SI{3}{GB} trống trên ổ đĩa và trên Windows thiếu \texttt{winutils.exe} nên không bật được checkpoint (Mục~\ref{sec:checkpoint}); khi không có checkpoint, tệp shuffle của mọi vòng lặp ALS được giữ tới khi huấn luyện xong. Hai lần chạy thử trên toàn bộ 32M dòng đều phải dừng khi ổ đĩa gần đầy. Vì vậy E1 và E2 dùng \textbf{mẫu \SI{25}{\percent} người dùng} chọn bằng hàm băm (hash function) tất định trên \texttt{user\_id}, giữ toàn bộ lịch sử của mỗi người được chọn: \num{8004749} lượt đánh giá của \num{50161} người dùng trên \num{62200} phim, độ thưa \SI{99,74}{\percent}; chia \num{6404276} dòng huấn luyện và \num{1600473} dòng kiểm thử. Mỗi cấu hình tinh chỉnh chạy trong một tiến trình Spark riêng để tệp tạm được xóa sau mỗi lần huấn luyện. Trên máy đủ đĩa hoặc trên Linux có checkpoint, lệnh \texttt{run\_pipeline.py -{}-env prod -{}-with-tuning} chạy được trên toàn bộ dữ liệu.
+E1 và E2 chạy trên máy Intel Core i7-1185G7 (4 nhân, 8 luồng), RAM \SI{32}{GB}, Windows 11, JDK 17, PySpark 3.5.3, \texttt{local[*]}, bộ nhớ driver \SI{8}{GB}, cấu hình \texttt{prod} (\texttt{maxIter=10}). Máy chỉ còn khoảng \SI{2}{GB} đến \SI{3}{GB} trống trên ổ đĩa và trên Windows thiếu \texttt{winutils.exe} nên không bật được checkpoint (Mục~\ref{sec:checkpoint}); khi không có checkpoint, tệp shuffle của mọi vòng lặp ALS được giữ tới khi huấn luyện xong. Hai lần chạy thử trên toàn bộ 32M dòng đều phải dừng khi ổ đĩa gần đầy. Vì vậy E1 và E2 dùng mẫu \SI{25}{\percent} người dùng chọn bằng hàm băm (hash function) tất định trên \texttt{user\_id}, giữ toàn bộ lịch sử của mỗi người được chọn: \num{8004749} lượt đánh giá của \num{50161} người dùng trên \num{62200} phim, độ thưa \SI{99,74}{\percent}; chia \num{6404276} dòng huấn luyện và \num{1600473} dòng kiểm thử. Mỗi cấu hình tinh chỉnh chạy trong một tiến trình Spark riêng để tệp tạm được xóa sau mỗi lần huấn luyện. Trên máy đủ đĩa hoặc trên Linux có checkpoint, lệnh \texttt{run\_pipeline.py -{}-env prod -{}-with-tuning} chạy được trên toàn bộ dữ liệu.
 
 \section{E1: Tinh chỉnh siêu tham số}
 \label{sec:e1}
@@ -105,7 +105,7 @@ Nhận xét:
     \item Thời gian huấn luyện tăng nhanh theo \texttt{rank}: \texttt{rank} $= 50$ chậm gấp khoảng \num{3} lần \texttt{rank} $= 10$, vì mỗi bước giải hệ $k \times k$ có chi phí $O(k^3)$ và lượng dữ liệu shuffle tỉ lệ với $k$.
 \end{itemize}
 
-Cấu hình tốt nhất theo kiểm định là \texttt{rank} $= 50$, \texttt{regParam} $= 0{,}1$. Tuy nhiên, khi huấn luyện lại cấu hình này trên toàn bộ tập huấn luyện, ổ đĩa của máy thực nghiệm gần đầy. Nhóm chọn \textbf{\texttt{rank} $= 20$, \texttt{regParam} $= 0{,}1$} cho mô hình cuối: \gls{rmse} kiểm định chỉ kém \SI{0,4}{\percent} (\num{0,8099} so với \num{0,8067}) nhưng huấn luyện nhanh hơn khoảng \num{2,5} lần và cần ít đĩa hơn nhiều; đây cũng là giá trị mặc định của cấu hình \texttt{prod}. Trên toàn bộ 32M dòng, hai cấu hình đầu chạy được trước khi phải dừng cho \gls{rmse} kiểm định \num{0,8032} (\texttt{rank} $= 10$, \texttt{regParam} $= 0{,}01$) và \num{0,8117} (\texttt{rank} $= 10$, \texttt{regParam} $= 0{,}1$), mỗi lần huấn luyện khoảng \num{75} đến \SI{83}{s}, cùng mức với mẫu \SI{25}{\percent}.
+Cấu hình tốt nhất theo kiểm định là \texttt{rank} $= 50$, \texttt{regParam} $= 0{,}1$. Tuy nhiên, khi huấn luyện lại cấu hình này trên toàn bộ tập huấn luyện, ổ đĩa của máy thực nghiệm gần đầy. Nhóm chọn \texttt{rank} $= 20$, \texttt{regParam} $= 0{,}1$ cho mô hình cuối: \gls{rmse} kiểm định chỉ kém \SI{0,4}{\percent} (\num{0,8099} so với \num{0,8067}) nhưng huấn luyện nhanh hơn khoảng \num{2,5} lần và cần ít đĩa hơn nhiều; đây cũng là giá trị mặc định của cấu hình \texttt{prod}. Trên toàn bộ 32M dòng, hai cấu hình đầu chạy được trước khi phải dừng cho \gls{rmse} kiểm định \num{0,8032} (\texttt{rank} $= 10$, \texttt{regParam} $= 0{,}01$) và \num{0,8117} (\texttt{rank} $= 10$, \texttt{regParam} $= 0{,}1$), mỗi lần huấn luyện khoảng \num{75} đến \SI{83}{s}, cùng mức với mẫu \SI{25}{\percent}.
 
 \section{E2: Chất lượng gợi ý}
 \label{sec:e2}
@@ -138,14 +138,14 @@ ALS có lọc          & \num{0,8109} & \num{0,0411} & \num{0,0471} & \textbf{\n
 
 Nhận xét:
 \begin{itemize}
-    \item \textbf{ALS thô không trúng phim nào} trong Top 20 của \num{5000} người dùng, dù \gls{rmse} tốt. Danh sách gợi ý bị chiếm bởi phim chỉ có vài lượt đánh giá: các phim này có vector ít bị ràng buộc nên điểm dự đoán cao bất thường, có thể vượt cả điểm tối đa \num{5,0} (xem ví dụ ở Mục~\ref{sec:vi_du}). Đây đúng là khoảng cách giữa tối ưu \gls{rmse} và xếp hạng Top N mà Cremonesi và cộng sự~\cite{cremonesi2010topn} đã chỉ ra.
-    \item \textbf{Lọc phim ít lượt đánh giá đưa ALS từ 0 lên gần baseline}: \gls{ndcg}@20 đạt \num{0,0633}, bằng \SI{90}{\percent} baseline phổ biến; Precision@20 bằng nhau (\num{0,0444}). Baseline phổ biến vẫn nhỉnh hơn ở K nhỏ, điều thường gặp trên MovieLens vì người dùng chấm nhiều phim nổi tiếng.
-    \item \textbf{Độ phủ danh mục} (catalog coverage) của ALS có lọc là \SI{2,45}{\percent}, gấp khoảng \num{22} lần baseline (\SI{0,11}{\percent}): baseline đưa cùng một danh sách cho mọi người, còn ALS cá nhân hóa theo từng người dùng.
+    \item ALS thô không trúng phim nào trong Top 20 của \num{5000} người dùng, dù \gls{rmse} tốt. Danh sách gợi ý bị chiếm bởi phim chỉ có vài lượt đánh giá: các phim này có vector ít bị ràng buộc nên điểm dự đoán cao bất thường, có thể vượt cả điểm tối đa \num{5,0} (xem ví dụ ở Mục~\ref{sec:vi_du}). Đây đúng là khoảng cách giữa tối ưu \gls{rmse} và xếp hạng Top N mà Cremonesi và cộng sự~\cite{cremonesi2010topn} đã chỉ ra.
+    \item Lọc phim ít lượt đánh giá đưa ALS từ 0 lên gần baseline: \gls{ndcg}@20 đạt \num{0,0633}, bằng \SI{90}{\percent} baseline phổ biến; Precision@20 bằng nhau (\num{0,0444}). Baseline phổ biến vẫn nhỉnh hơn ở K nhỏ, điều thường gặp trên MovieLens vì người dùng chấm nhiều phim nổi tiếng.
+    \item Độ phủ danh mục (catalog coverage) của ALS có lọc là \SI{2,45}{\percent}, gấp khoảng \num{22} lần baseline (\SI{0,11}{\percent}): baseline đưa cùng một danh sách cho mọi người, còn ALS cá nhân hóa theo từng người dùng.
     \item Precision@K tuyệt đối thấp vì ma trận rất thưa: mỗi người dùng chỉ có một phần nhỏ phim liên quan nằm trong tập kiểm thử, trong khi danh mục có hơn \num{57000} phim.
 \end{itemize}
 
 \subsection{Phân tích cold start}
-Vì mỗi người dùng trong MovieLens 32M có ít nhất \num{20} lượt đánh giá và dữ liệu được chia ngẫu nhiên theo lượt đánh giá, tập kiểm thử \textbf{không có người dùng mới nào}. Chỉ \num{4995} trên \num{1600473} dòng kiểm thử (\SI{0,31}{\percent}) chứa phim chưa xuất hiện trong tập huấn luyện. Trên các dòng này, \gls{rmse} của dự phòng là \num{1,2441}; vì phim mới không có trong bảng Bayesian Popularity của tập huấn luyện nên dự phòng rơi về trung bình chung $C = \num{3,5366}$. Như vậy trên dữ liệu này, cold start gần như chỉ xuất hiện ở phía phim. Trong thực tế, người dùng mới là trường hợp thường gặp, nên hệ thống vẫn cần bảng Bayesian Popularity cho trang khởi đầu; Bảng~\ref{tab:popular} là 5 phim đầu bảng này ($m = \num{98}$ lượt, $C = \num{3,5366}$).
+Vì mỗi người dùng trong MovieLens 32M có ít nhất \num{20} lượt đánh giá và dữ liệu được chia ngẫu nhiên theo lượt đánh giá, tập kiểm thử không có người dùng mới nào. Chỉ \num{4995} trên \num{1600473} dòng kiểm thử (\SI{0,31}{\percent}) chứa phim chưa xuất hiện trong tập huấn luyện. Trên các dòng này, \gls{rmse} của dự phòng là \num{1,2441}; vì phim mới không có trong bảng Bayesian Popularity của tập huấn luyện nên dự phòng rơi về trung bình chung $C = \num{3,5366}$. Như vậy trên dữ liệu này, cold start gần như chỉ xuất hiện ở phía phim. Trong thực tế, người dùng mới là trường hợp thường gặp, nên hệ thống vẫn cần bảng Bayesian Popularity cho trang khởi đầu; Bảng~\ref{tab:popular} là 5 phim đầu bảng này ($m = \num{98}$ lượt, $C = \num{3,5366}$).
 
 \begin{table}[H]
 \centering
@@ -238,7 +238,7 @@ Thực nghiệm E3 đánh giá khả năng mở rộng theo quy mô dữ liệu 
 \end{tabular}
 \end{table}
 
-Từ \SI{5}{\percent} (\num{1,60}M dòng) lên \SI{50}{\percent} (\num{16,00}M dòng), kích thước dữ liệu tăng gấp \num{10} lần nhưng tổng thời gian thực thi chỉ tăng \num{3,22}$\times$ (từ \SI{18,78}{s} lên \SI{60,51}{s}, độ lệch chuẩn dưới \SI{1}{s}); nhờ khấu hao chi phí khởi tạo Spark/JVM và lập lịch tác vụ cố định, thông lượng xử lý tăng mạnh từ \num{85161} lên đạt đỉnh \num{264483} ratings/giây tại \SI{50}{\percent}. Khi mở rộng lên \SI{100}{\percent} (\num{32000204} dòng), tổng thời gian trung bình đạt \SI{373,42}{s} $\pm$ \SI{430,97}{s}: biến thiên lớn xuất phát từ lượt đo đầu tiên chạm ngưỡng RAM vật lý \SI{15,69}{GB} gây ra một đợt dọn rác bộ nhớ JVM kéo dài khoảng \SI{871}{s}, trong khi \num{2} lượt lặp còn lại chạy ổn định ở mức \SI{118,8}{s}--\SI{130,4}{s}. Quan trọng nhất, hệ thống xử lý trọn vẹn 32M bản ghi mà không gặp lỗi \gls{oom} nhờ \texttt{KryoSerializer}, \gls{aqe} và cơ chế checkpoint kết hợp thư mục tạm trên ổ D.
+Từ \SI{5}{\percent} (\num{1,60}M dòng) lên \SI{50}{\percent} (\num{16,00}M dòng), kích thước dữ liệu tăng gấp \num{10} lần nhưng tổng thời gian thực thi chỉ tăng \num{3,22}$\times$ (từ \SI{18,78}{s} lên \SI{60,51}{s}, độ lệch chuẩn dưới \SI{1}{s}); nhờ khấu hao chi phí khởi tạo Spark/JVM và lập lịch tác vụ cố định, thông lượng xử lý tăng mạnh từ \num{85161} lên đạt đỉnh \num{264483} ratings/giây tại \SI{50}{\percent}. Khi mở rộng lên \SI{100}{\percent} (\num{32000204} dòng), tổng thời gian trung bình đạt \SI{373,42}{s} $\pm$ \SI{430,97}{s}: biến thiên lớn xuất phát từ lượt đo đầu tiên chạm ngưỡng RAM vật lý \SI{15,69}{GB} gây ra một đợt dọn rác bộ nhớ JVM kéo dài khoảng \SI{871}{s}, trong khi \num{2} lượt lặp còn lại chạy ổn định ở mức \SI{118,8}{s} đến \SI{130,4}{s}. Quan trọng nhất, hệ thống xử lý trọn vẹn 32M bản ghi mà không gặp lỗi \gls{oom} nhờ \texttt{KryoSerializer}, \gls{aqe} và cơ chế checkpoint kết hợp thư mục tạm trên ổ D.
 
 \begin{figure}[H]
 \centering
@@ -260,14 +260,19 @@ Thực nghiệm E4 cố định quy mô dữ liệu (\emph{strong scaling}) bằ
 \toprule
 \textbf{Số nhân $p$} & \textbf{$T_{\text{I/O}}$ (s)} & \textbf{$T_{\text{ALS}}$ (s)} & \textbf{$T_p \pm \sigma$ (s)} & \textbf{$S_p$} & \textbf{$E_p$} & \textbf{$e(p)$} \\
 \midrule
-1 & \num{40,78} & \num{508,54} & \num{549,32} $\pm$ \num{41,24}  & \num{1,000} & \num{1,000} & --- \\
+1 & \num{40,78} & \num{508,54} & \num{549,32} $\pm$ \num{41,24}  & \num{1,000} & \num{1,000} & không xác định \\
 2 & \num{22,76} & \num{291,09} & \num{313,85} $\pm$ \num{16,22}  & \num{1,750} & \num{0,875} & \num{0,143} \\
 4 & \num{10,61} & \num{391,00} & \num{401,61} $\pm$ \num{427,70} & \num{1,368} & \num{0,342} & \num{0,642} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Kết quả trong Bảng~\ref{tab:e4}, Hình~\ref{fig:e4_speedup} và Hình~\ref{fig:e4_efficiency} cho thấy ba điểm chính: (1) ở $p = 2$, thời gian giảm từ \SI{549,32}{s} xuống \SI{313,85}{s}, đạt tăng tốc $S_2 = \num{1,750}\times$ với hiệu suất song song $E_2 = \SI{87,5}{\percent}$, bám sát đường lý thuyết Amdahl nhờ tỷ lệ tuần tự ước lượng thấp ($e(2) = \num{0,143}$); (2) khi tăng lên $p = 4$, tốc độ tăng tốc trung bình giảm xuống $S_4 = \num{1,368}\times$ ($E_4 = \SI{34,2}{\percent}$) và chỉ số Karp Flatt tăng vọt lên $e(4) = \num{0,642}$ --- cho thấy chi phí phụ trội phát sinh khi 4 luồng cùng tranh chấp bộ nhớ và đồng bộ shuffle trên cùng máy \SI{15,69}{GB} RAM: lượt chạy số 2 bị chậm do dọn rác bộ nhớ JVM kéo dài \SI{895,1}{s}, trong khi \num{2} lượt ổn định vẫn đạt \SI{137,6}{s}--\SI{172,2}{s} (tăng tốc thực tế \num{3,2}--\num{4,0}$\times$); (3) tách riêng thời gian trong Hình~\ref{fig:e4_efficiency} cho thấy bước đọc Parquet I/O giảm gần tuyến tính theo số nhân (\SI{40,78}{s} $\rightarrow$ \SI{22,76}{s} $\rightarrow$ \SI{10,61}{s}, đạt \num{3,84}$\times$), khẳng định nút cổ chai trên một máy đơn không nằm ở I/O mà ở áp lực bộ nhớ và đồng bộ shuffle của \gls{als} --- lý do thực tế cần mở rộng sang cụm nhiều máy.
+Kết quả trong Bảng~\ref{tab:e4}, Hình~\ref{fig:e4_speedup} và Hình~\ref{fig:e4_efficiency} cho thấy ba điểm chính:
+\begin{itemize}
+    \item Ở $p = 2$, thời gian giảm từ \SI{549,32}{s} xuống \SI{313,85}{s}, đạt tăng tốc $S_2 = \num{1,750}\times$ với hiệu suất song song $E_2 = \SI{87,5}{\percent}$, bám sát đường lý thuyết Amdahl nhờ tỷ lệ tuần tự ước lượng thấp ($e(2) = \num{0,143}$).
+    \item Khi tăng lên $p = 4$, tốc độ tăng tốc trung bình giảm xuống $S_4 = \num{1,368}\times$ ($E_4 = \SI{34,2}{\percent}$) và chỉ số Karp Flatt tăng vọt lên $e(4) = \num{0,642}$, cho thấy chi phí phụ trội phát sinh khi 4 luồng cùng tranh chấp bộ nhớ và đồng bộ shuffle trên cùng máy \SI{15,69}{GB} RAM: lượt chạy số 2 bị chậm do dọn rác bộ nhớ JVM kéo dài \SI{895,1}{s}, trong khi \num{2} lượt ổn định vẫn đạt \SI{137,6}{s} đến \SI{172,2}{s} (tăng tốc thực tế \num{3,2} đến \num{4,0}$\times$).
+    \item Tách riêng thời gian trong Hình~\ref{fig:e4_efficiency} cho thấy bước đọc Parquet I/O giảm gần tuyến tính theo số nhân (\SI{40,78}{s} $\rightarrow$ \SI{22,76}{s} $\rightarrow$ \SI{10,61}{s}, đạt \num{3,84}$\times$), khẳng định nút cổ chai trên một máy đơn không nằm ở I/O mà ở áp lực bộ nhớ và đồng bộ shuffle của \gls{als}, đây là lý do thực tế cần mở rộng sang cụm nhiều máy.
+\end{itemize}
 
 \begin{figure}[H]
 \centering
@@ -299,8 +304,8 @@ Nhằm đặt kết quả thực nghiệm trong bối cảnh học thuật, Bả
 \textbf{Nghiên cứu / Khung} & \textbf{Mốc tham chiếu} & \textbf{Kết quả của nhóm (E1 đến E4)} & \textbf{Lưu ý khi đối chiếu} \\
 \midrule
 Microsoft RecSys~\cite{graham2019recommenders} & ML-10M / 20M (Spark ALS): RMSE $\approx \num{0,78}$ đến \num{0,82}; NDCG@10 $\approx \num{0,05}$ đến \num{0,11} & RMSE = \num{0,8109}; NDCG@10 = \num{0,0471} (ALS có lọc), mẫu \SI{25}{\percent} người dùng & ML-32M có số phim gấp $>3\times$ ML-20M; tỷ lệ chia khác nhau (80/20 vs. 75/25). \\
-Zhou và cs.~\cite{zhou2008als} & Netflix Prize (ALS-WR): chi phí giao tiếp $< \SI{5}{\percent}$ trên 30 CPU & Speedup $S_2 = \num{1,75}\times$ ($e(2) = \num{0,143}$); $S_4 = \num{1,37}\times$ ($e(4) = \num{0,642}$ do lượt 2 bị dọn rác JVM, 2 lượt ổn định \num{3,2}--\num{4,0}$\times$) & Chế độ \texttt{local[p]} dùng chung bộ nhớ và bus RAM nên chi phí giao tiếp và nghẽn băng thông bộ nhớ khác cụm mạng rời. \\
-Winlaw và cs.~\cite{winlaw2015als} & ML-20M trên Spark (256 nhân): ALS chuẩn hội tụ chậm hơn ALS-NCG ở độ chính xác cao & Thời gian ALS 32M = \SI{508,5}{s} ($p=1$), \SI{291,1}{s} ($p=2$) và \SI{118,8}--\SI{130,4}{s} ổn định ở \texttt{local[8]} & Đề tài giữ nguyên Spark MLlib ALS chuẩn để đánh giá pipeline và tuning thực tế. \\
+Zhou và cs.~\cite{zhou2008als} & Netflix Prize (ALS-WR): chi phí giao tiếp $< \SI{5}{\percent}$ trên 30 CPU & Speedup $S_2 = \num{1,75}\times$ ($e(2) = \num{0,143}$); $S_4 = \num{1,37}\times$ ($e(4) = \num{0,642}$ do lượt 2 bị dọn rác JVM, 2 lượt ổn định \num{3,2} đến \num{4,0}$\times$) & Chế độ \texttt{local[p]} dùng chung bộ nhớ và bus RAM nên chi phí giao tiếp và nghẽn băng thông bộ nhớ khác cụm mạng rời. \\
+Winlaw và cs.~\cite{winlaw2015als} & ML-20M trên Spark (256 nhân): ALS chuẩn hội tụ chậm hơn ALS-NCG ở độ chính xác cao & Thời gian ALS 32M = \SI{508,5}{s} ($p=1$), \SI{291,1}{s} ($p=2$) và \SI{118,8} đến \SI{130,4}{s} ổn định ở \texttt{local[8]} & Đề tài giữ nguyên Spark MLlib ALS chuẩn để đánh giá pipeline và tuning thực tế. \\
 Cremonesi và cs.~\cite{cremonesi2010topn} & Khoảng cách giữa tối ưu RMSE và Top N Ranking & ALS thô: P@10 = 0, NDCG@10 = 0; ALS có lọc: P@10 = \num{0,0411}, NDCG@10 = \num{0,0471}; baseline phổ biến: NDCG@10 = \num{0,0641} & Khớp hiện tượng: ALS thô đẩy phim ít lượt chấm lên đầu, lọc phân vị 90\% cải thiện mạnh NDCG@10 nhưng baseline phổ biến vẫn nhỉnh hơn ở K nhỏ. \\
 \bottomrule
 \end{tabularx}
@@ -309,17 +314,17 @@ Cremonesi và cs.~\cite{cremonesi2010topn} & Khoảng cách giữa tối ưu RMS
 \section{Các yếu tố ảnh hưởng tới tính hợp lệ (Threats to Validity)}
 \label{sec:hop_le}
 \begin{itemize}
-    \item \textbf{Tính hợp lệ nội tại (Internal Validity)}:
+    \item Tính hợp lệ nội tại (Internal Validity):
     \begin{itemize}
         \item \emph{Bộ nhớ đệm (cache) hệ điều hành và JIT của JVM}: các lần chạy kế tiếp được hưởng lợi từ OS page cache và biên dịch JIT. Nhóm giảm thiểu sai lệch bằng \num{1} lượt \emph{warm up} trước khi đo lặp \num{3} lần lấy Mean $\pm$ Std, đồng thời cô lập hoàn toàn \texttt{SparkSession} giữa các cấu hình \texttt{local[p]}.
         \item \emph{Tính tất định khi lấy mẫu}: phép \texttt{sample()} mặc định phụ thuộc thứ tự phân vùng (partition); nhóm thay bằng phép lọc băm tất định trong E3 và E4 để bảo đảm mọi cấu hình nhân chạy trên đúng cùng tập bản ghi.
     \end{itemize}
-    \item \textbf{Tính hợp lệ ngoại suy (External Validity)}:
+    \item Tính hợp lệ ngoại suy (External Validity):
     \begin{itemize}
         \item \emph{Thực thi một máy (\texttt{local[*]})}: không tồn tại độ trễ mạng liên nút như cụm Yarn/Standalone/Databricks thật, nhưng lại chịu cạnh tranh băng thông bộ nhớ chung và nhiệt độ/xung nhịp CPU (\emph{thermal throttling}) khi dùng tất cả nhân.
         \item \emph{Chia ngẫu nhiên vs. chia theo thời gian}: MovieLens 32M bảo đảm mỗi người dùng có $\ge 20$ lượt đánh giá, nên chia ngẫu nhiên cho tỷ lệ cold start rất thấp và có thể rò rỉ thông tin tương lai; pipeline hỗ trợ thêm cờ \texttt{--split-strategy temporal} để kiểm chứng kịch bản dự đoán nhân quả theo thời gian.
     \end{itemize}
-    \item \textbf{Tính hợp lệ cấu trúc (Construct Validity)}:
+    \item Tính hợp lệ cấu trúc (Construct Validity):
     \begin{itemize}
         \item \emph{Ngưỡng liên quan $\tau = \num{4,0}$ và phân vị lọc $q = \num{0,90}$}: là các quy ước thiết kế; thay đổi $\tau$ sẽ dịch chuyển giá trị tuyệt đối của Precision@K và \gls{ndcg}@K.
         \item \emph{Lấy mẫu người dùng khi đánh giá ranking}: thay vì lấy mẫu phim ứng viên (dễ gây thiên lệch theo Krichene và Rendle~\cite{krichene2020sampled}), nhóm chỉ lấy mẫu ở cấp người dùng (\num{20000} user, \texttt{seed=42}) và xếp hạng trên toàn danh mục phim hợp lệ với cùng mẫu số giữa cả ba phương pháp.

@@ -39,6 +39,8 @@
 \usepackage{etoolbox,ragged2e,indentfirst}
 \usepackage{amsmath,amssymb,amsfonts,amsthm,mathtools}
 \usepackage{array,tabularx,longtable,multirow,hhline,booktabs,float}
+% Ô bảng căn trái để tránh khoảng trắng lớn giữa các chữ
+\renewcommand{\tabularxcolumn}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{graphicx}
 \graphicspath{{images/}{../figures/}}
 \usepackage{caption,subcaption}
@@ -48,6 +50,9 @@
 \usepackage[most]{tcolorbox}
 \usepackage{listings}
 \usepackage{enumitem}
+% Danh sách liệt kê thống nhất: chấm tròn, khoảng cách gọn, thụt lề bằng đoạn văn
+\setlist[itemize]{label=\textbullet, topsep=3pt, itemsep=1pt, parsep=0pt, partopsep=0pt, leftmargin=2em}
+\setlist[itemize,2]{label=$\circ$, leftmargin=1.5em}
 \usepackage{fancyhdr}
 \usepackage{lastpage}
 \usepackage{siunitx}
@@ -55,17 +60,16 @@
 \usepackage[autostyle=false,style=english]{csquotes}
 \usepackage[unicode,breaklinks]{hyperref}
 \hypersetup{
-    urlcolor=blue,
+    urlcolor=black,
     linkcolor=black,
-    citecolor=blue,
+    citecolor=black,
     colorlinks=true
 }
 \usepackage[acronym]{glossaries}
 \renewcommand{\acronymname}{Danh mục viết tắt}
 
-% Boxed display formula: \begin{ctbox}\begin{equation}...\end{equation}\end{ctbox}
-\newtcolorbox{ctbox}{enhanced, colback=blue!4!white, colframe=blue!40!black, boxrule=0.4pt, arc=2pt,
-  left=4pt, right=4pt, top=-4pt, bottom=2pt, before skip=6pt, after skip=6pt}
+% Công thức hiển thị thường, không đóng khung (giữ tên ctbox cho các chương).
+\newenvironment{ctbox}{}{\ignorespacesafterend}
 
 \usepackage{algorithm}
 \usepackage[noend]{algpseudocode}
@@ -103,14 +107,14 @@
     \includegraphics[width=8mm, height=8mm]{images/logoBK.jpg}
    \end{picture}&
 	\begin{tabular}{l}
-		Đại học Quốc gia TP.HCM - Trường Đại Học Bách Khoa\\
+		Đại học Quốc gia TP.HCM, Trường Đại Học Bách Khoa\\
 		Khoa Khoa học và Kỹ thuật Máy tính
 	\end{tabular}
  \end{tabular}
 }
 \fancyfoot{}
 \fancyfoot[L]{\footnotesize Báo cáo Bài tập lớn CO5135}
-\fancyfoot[R]{\footnotesize Trang {\thepage}/\pageref{mylastpage}}
+\fancyfoot[R]{\footnotesize Trang {\thepage}/\pageref{LastPage}}
 \renewcommand{\headrulewidth}{0.3pt}
 \renewcommand{\footrulewidth}{0.3pt}
 
@@ -130,7 +134,7 @@
 \definecolor{codegreen}{rgb}{0,0.6,0}
 \definecolor{codegray}{rgb}{0.5,0.5,0.5}
 \definecolor{codepurple}{rgb}{0.58,0,0.82}
-\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.95}
 
 \lstset{
     language=Python,
@@ -138,10 +142,10 @@
     belowskip=3mm,
     columns=flexible,
     backgroundcolor=\color{backcolour},
-    commentstyle=\color{codegreen},
-    keywordstyle=\color{magenta},
+    commentstyle=\color{codegray}\itshape,
+    keywordstyle=\color{black},
     numberstyle=\tiny\color{codegray},
-    stringstyle=\color{codepurple},
+    stringstyle=\color{black},
     basicstyle=\ttfamily\footnotesize,
     breakatwhitespace=false,
     breaklines=true,
@@ -156,6 +160,22 @@
 }
 
 \makenoidxglossaries
+% Danh mục viết tắt dạng bảng: Viết tắt | Tiếng Anh | Nghĩa tiếng Việt
+\newglossarystyle{bangviettat}{%
+  \renewenvironment{theglossary}{%
+    \begin{longtable}{@{}l >{\raggedright\arraybackslash}p{0.38\textwidth} >{\raggedright\arraybackslash}p{0.40\textwidth}@{}}
+    \toprule
+    \textbf{Viết tắt} & \textbf{Tiếng Anh} & \textbf{Nghĩa tiếng Việt} \\
+    \midrule\endhead
+    \bottomrule\endlastfoot}%
+    {\end{longtable}}%
+  \renewcommand*{\glossaryheader}{}%
+  \renewcommand*{\glsgroupheading}[1]{}%
+  \renewcommand*{\glsgroupskip}{}%
+  \renewcommand*{\glossentry}[2]{%
+    \glstarget{##1}{\glossentryname{##1}} & \glsentryuseri{##1} & \glsentryuserii{##1} \\}%
+  \renewcommand*{\subglossentry}[3]{}%
+}
 \input{Bibliocosas/glossary.tex}
 \setstretch{1.25}
 
@@ -184,7 +204,7 @@
 \listoffigures
 
 \glsaddall
-\printnoidxglossary[type=\acronymtype]
+\printnoidxglossary[type=\acronymtype, style=bangviettat]
 
 \newpage
 \pagestyle{fancy}
