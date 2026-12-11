@@ -3,18 +3,18 @@
 
 \section{Lý do chọn đề tài}
 \label{sec:ly_do}
-Các nền tảng xem phim, thương mại điện tử hay mạng xã hội đều dựa vào \textbf{hệ thống gợi ý} (recommender system) để đưa nội dung phù hợp tới từng người dùng. Dữ liệu đầu vào của các hệ thống này là lịch sử tương tác giữa người dùng và sản phẩm, thường lên tới hàng chục triệu bản ghi. Ở quy mô đó, các công cụ xử lý trên một máy như Pandas hay Scikit-learn nạp toàn bộ dữ liệu vào bộ nhớ và chạy đơn luồng, nên dễ gặp lỗi \gls{oom} và nghẽn I/O.
+Các nền tảng xem phim, thương mại điện tử hay mạng xã hội đều dựa vào hệ thống gợi ý (recommender system) để đưa nội dung phù hợp tới từng người dùng. Dữ liệu đầu vào của các hệ thống này là lịch sử tương tác giữa người dùng và sản phẩm, thường lên tới hàng chục triệu bản ghi. Ở quy mô đó, các công cụ xử lý trên một máy như Pandas hay Scikit-learn nạp toàn bộ dữ liệu vào bộ nhớ và chạy đơn luồng, nên dễ gặp lỗi \gls{oom} và nghẽn I/O.
 
 Bài tập lớn thuộc chủ đề \emph{Topic 14: Recommender Systems \& HPC Benchmark}. Nhóm chọn tập MovieLens 32M~\cite{grouplens32m,harper2015movielens} vì đây là tập dữ liệu chuẩn, đủ lớn để thấy rõ lợi ích của xử lý phân tán, đồng thời có cấu trúc rõ ràng để đánh giá chất lượng gợi ý. Apache Spark~\cite{zaharia2012rdd} được chọn làm nền tảng tính toán vì cung cấp sẵn DataFrame phân tán, thư viện học máy MLlib~\cite{meng2016mllib} với thuật toán \gls{als}, và có thể chạy từ một máy (\texttt{local[*]}) tới một cụm nhiều máy mà không đổi mã nguồn.
 
 \section{Mục tiêu}
 \label{sec:muc_tieu}
 Đề tài đặt ra ba mục tiêu, tương ứng ba bài toán:
-\begin{enumerate}
-    \item \textbf{Lưu trữ và tiền xử lý phân tán}: chuyển \num{32000204} bản ghi \gls{csv} sang Data Lake Parquet, đọc và biến đổi bằng PySpark mà không gặp \gls{oom}.
-    \item \textbf{Lọc cộng tác (collaborative filtering) trên ma trận thưa (sparse matrix) và cold start}: huấn luyện \gls{als} trên ma trận thưa hơn \SI{99,82}{\percent}, sinh Top N phim chưa xem cho từng người dùng, và có gợi ý dự phòng cho người dùng mới.
-    \item \textbf{Đánh giá chất lượng và hiệu năng}: đo \gls{rmse}, Precision@K, \gls{ndcg}@K; khảo sát thời gian chạy khi tăng dữ liệu (\SI{5}{\percent}, \SI{20}{\percent}, \SI{50}{\percent}, \SI{100}{\percent}) và khi tăng số nhân (1, 2, 4), từ đó kiểm chứng định luật Amdahl~\cite{amdahl1967}.
-\end{enumerate}
+\begin{itemize}
+    \item Lưu trữ và tiền xử lý phân tán: chuyển \num{32000204} bản ghi \gls{csv} sang Data Lake Parquet, đọc và biến đổi bằng PySpark mà không gặp \gls{oom}.
+    \item Lọc cộng tác (collaborative filtering) trên ma trận thưa (sparse matrix) và cold start: huấn luyện \gls{als} trên ma trận thưa hơn \SI{99,82}{\percent}, sinh Top N phim chưa xem cho từng người dùng, và có gợi ý dự phòng cho người dùng mới.
+    \item Đánh giá chất lượng và hiệu năng: đo \gls{rmse}, Precision@K, \gls{ndcg}@K; khảo sát thời gian chạy khi tăng dữ liệu (\SI{5}{\percent}, \SI{20}{\percent}, \SI{50}{\percent}, \SI{100}{\percent}) và khi tăng số nhân (1, 2, 4), từ đó kiểm chứng định luật Amdahl~\cite{amdahl1967}.
+\end{itemize}
 
 \section{Phạm vi và ranh giới nghiên cứu}
 \label{sec:pham_vi}
@@ -30,7 +30,10 @@ Bài tập lớn thuộc chủ đề \emph{Topic 14: Recommender Systems \& HPC 
 \midrule
 \textbf{Trong phạm vi} & Chạy Spark phân tán ở chế độ \texttt{local[*]} và \texttt{local[p]} trên một nút tính toán (máy cá nhân hoặc Colab High RAM); xử lý \texttt{ratings.csv} và \texttt{movies.csv} (MovieLens 32M); pipeline theo lô (\emph{batch}): ETL Parquet $\rightarrow$ Spark \gls{als} $\rightarrow$ Top N \& Bayesian Popularity $\rightarrow$ Benchmarking (E0 đến E4) \& giao diện Streamlit. \\
 \textbf{Ngoài phạm vi} & Không dựng cụm đa máy thực (Docker/Kubernetes/YARN) nên không đo chi phí mạng liên nút; không sử dụng \texttt{tags.csv} hay \texttt{links.csv} để huấn luyện mô hình lai; không xây dựng dịch vụ REST API trực tuyến hay xử lý luồng thời gian thực (Kafka/Spark Streaming). \\
-\textbf{Vấn đề phái sinh đã xử lý} & (1) \emph{ETL}: Tránh \emph{Small File Problem} bằng \texttt{coalesce}/\texttt{repartition}, cố định múi giờ UTC, làm sạch và khử trùng lặp, trích xuất năm bằng biểu thức neo cuối tiêu đề. (2) \emph{Mô hình \& Đánh giá}: Cắt ngưỡng dự đoán $[0{,}5;\,5{,}0]$, đánh giá cùng mẫu số người dùng và bù thiếu cho \emph{heavy user}. (3) \emph{HPC Benchmark}: Cô lập \texttt{SparkSession}, lấy mẫu (sampling) băm tất định, \emph{warm up} JVM và đo lặp lấy trung bình $\pm$ độ lệch chuẩn. \\
+\textbf{Vấn đề phái sinh đã xử lý} &
+    {\hangindent=1em\hangafter=1\textbullet~\emph{ETL}: Tránh \emph{Small File Problem} bằng \texttt{coalesce}/\texttt{repartition}, cố định múi giờ UTC, làm sạch và khử trùng lặp, trích xuất năm bằng biểu thức neo cuối tiêu đề.\par}
+    {\hangindent=1em\hangafter=1\textbullet~\emph{Mô hình \& Đánh giá}: Cắt ngưỡng dự đoán $[0{,}5;\,5{,}0]$, đánh giá cùng mẫu số người dùng và bù thiếu cho \emph{heavy user}.\par}
+    {\hangindent=1em\hangafter=1\textbullet~\emph{HPC Benchmark}: Cô lập \texttt{SparkSession}, lấy mẫu (sampling) băm tất định, \emph{warm up} JVM và đo lặp lấy trung bình $\pm$ độ lệch chuẩn.\par} \\
 \bottomrule
 \end{tabularx}
 \end{table}

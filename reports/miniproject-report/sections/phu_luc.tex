@@ -6,18 +6,18 @@
 \chapter{Tái lập thực nghiệm}
 \label{app:tai_lap}
 \thispagestyle{fancy}
-Yêu cầu: Python 3.10--3.12 (đã kiểm chứng trên 3.12.10), Java 8/11/17 (Spark 3.5 không chạy trên Java 24 trở lên; thực nghiệm chạy trên OpenJDK 17.0.21.1), RAM từ \SI{8}{GB} cho \texttt{dev} và từ \SI{16}{GB} cho \texttt{prod}. Trên Windows cần thêm \texttt{winutils.exe} trong \texttt{HADOOP\_HOME\textbackslash bin} để Spark ghi tệp và nên trỏ \texttt{SPARK\_LOCAL\_DIRS} sang ổ đĩa còn nhiều dung lượng; có thể dùng WSL hoặc Google Colab thay thế. Thời gian chạy thực tế ở cấu hình \texttt{prod} (100\% 32M dòng): \gls{etl} hết \SI{123,68}{s} trên máy chạy \gls{etl} ở Chương 4 và \SI{178,98}{s} trên máy đo hiệu năng, E0 I/O mất khoảng \SI{8}{s}, còn toàn bộ E3 + E4 (gồm lượt khởi động và 3 lần lặp mỗi cấu hình) mất khoảng 95 phút.
+Yêu cầu: Python 3.10 đến 3.12 (đã kiểm chứng trên 3.12.10), Java 8/11/17 (Spark 3.5 không chạy trên Java 24 trở lên; thực nghiệm chạy trên OpenJDK 17.0.21.1), RAM từ \SI{8}{GB} cho \texttt{dev} và từ \SI{16}{GB} cho \texttt{prod}. Trên Windows cần thêm \texttt{winutils.exe} trong \texttt{HADOOP\_HOME\textbackslash bin} để Spark ghi tệp và nên trỏ \texttt{SPARK\_LOCAL\_DIRS} sang ổ đĩa còn nhiều dung lượng; có thể dùng WSL hoặc Google Colab thay thế. Thời gian chạy thực tế ở cấu hình \texttt{prod} (100\% 32M dòng): \gls{etl} hết \SI{123,68}{s} trên máy chạy \gls{etl} ở Chương 4 và \SI{178,98}{s} trên máy đo hiệu năng, E0 I/O mất khoảng \SI{8}{s}, còn toàn bộ E3 + E4 (gồm lượt khởi động và 3 lần lặp mỗi cấu hình) mất khoảng 95 phút.
 
 \begin{lstlisting}[language=bash, caption={Các lệnh tái lập E1 đến E4}, label={lst:tai_lap}, escapeinside={(*}{*)}]
 pip install -r requirements.txt
 
-(*\color{codegreen}\# Kiểm tra nhanh trên mẫu 5\%*)
+(*\color{codegray}\itshape\# Kiểm tra nhanh trên mẫu 5\%*)
 python run_pipeline.py --env dev
 
-(*\color{codegreen}\# Toàn bộ 32M dòng: tuning (E1), đánh giá (E2), benchmark (E3, E4), KMeans*)
+(*\color{codegray}\itshape\# Toàn bộ 32M dòng: tuning (E1), đánh giá (E2), benchmark (E3, E4), KMeans*)
 python run_pipeline.py --env prod --with-tuning --with-benchmark --with-clustering
 
-(*\color{codegreen}\# Hoặc chạy từng phần*)
+(*\color{codegray}\itshape\# Hoặc chạy từng phần*)
 python -m src.ml.train_als --env prod --tune
 python -m src.ml.evaluate_model --env prod
 python -m src.benchmarks.benchmark_scaling
@@ -30,7 +30,7 @@ streamlit run src/demo/app_demo.py
 \label{app:phan_cong}
 \thispagestyle{fancy}
 
-\begin{longtable}{p{0.24\textwidth}p{0.36\textwidth}>{\footnotesize\raggedright\arraybackslash}p{0.32\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}>{\footnotesize\raggedright\arraybackslash}p{0.32\textwidth}}
 \caption{Phân công công việc trong nhóm}\label{tab:phan_cong}\\
 \toprule
 \textbf{Thành viên} & \textbf{Nhiệm vụ} & \textbf{Mã nguồn} \\

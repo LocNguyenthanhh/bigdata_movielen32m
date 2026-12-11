@@ -3,13 +3,13 @@
 \begin{tikzpicture}[
     font=\sffamily\scriptsize,
     node distance=5mm and 7mm,
-    box/.style={draw=blue!55!black, fill=blue!6, rounded corners=2pt, align=center,
+    box/.style={draw=black, fill=white, rounded corners=2pt, align=center,
                 minimum height=11mm, text width=25mm, inner sep=2pt},
-    store/.style={box, draw=orange!70!black, fill=orange!10},
-    outbox/.style={box, draw=green!45!black, fill=green!8},
-    arr/.style={-{Stealth[length=2mm]}, thick, gray!70!black},
-    grp/.style={draw=gray!60, dashed, rounded corners=4pt, inner sep=2.5mm},
-    lbl/.style={font=\sffamily\scriptsize\bfseries, text=gray!50!black, anchor=south west,
+    store/.style={box, draw=black, fill=white, sharp corners},
+    outbox/.style={box, draw=black, fill=white, double, double distance=0.6pt},
+    arr/.style={-{Stealth[length=2mm]}, thick, black},
+    grp/.style={draw=black!60, dashed, rounded corners=4pt, inner sep=2.5mm},
+    lbl/.style={font=\sffamily\scriptsize\bfseries, text=black, anchor=south west,
                 inner sep=1pt}
   ]
   % (1) ETL, hàng trên
@@ -41,12 +41,12 @@
   \draw[arr] (als.south east) -- (km.north west);
   \draw[arr] (eval) -- (metrics);
   \draw[arr] (topn) -- (demo);
-  \draw[arr] (pop.south) -- ++(0,-3mm) -| (demo.south);
+  \draw[arr] (pop.south) -- ++(0,-4mm) coordinate (bend) -| (demo.south);
 
   \begin{scope}[on background layer]
     \node[grp, fit=(csv)(etl)(lake)] (g1) {};
     \node[grp, fit=(bench)(plots)] (g3) {};
-    \node[grp, fit=(eval)(als)(topn)(pop)(km)(metrics)(demo)] (g2) {};
+    \node[grp, fit=(eval)(als)(topn)(pop)(km)(metrics)(demo)(bend)] (g2) {};
   \end{scope}
   \node[lbl] at (g1.north west) {(1) Lưu trữ \& tiền xử lý phân tán};
   \node[lbl] at (g3.north west) {(3) Đánh giá hiệu năng};

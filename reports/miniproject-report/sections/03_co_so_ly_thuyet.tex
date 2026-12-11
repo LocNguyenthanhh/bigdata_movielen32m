@@ -26,11 +26,11 @@ Hiện thực dùng thêm ràng buộc không âm (\texttt{nonnegative=True}) đ
 
 \section{Đồ thị lineage và checkpoint}
 \label{sec:checkpoint}
-Mỗi vòng lặp \gls{als} tạo thêm các \gls{rdd} mới phụ thuộc vào vòng trước, nên đồ thị lineage dài ra theo số vòng lặp. Với nhiều vòng lặp, việc tuần tự hóa (serialization) và duyệt đồ thị quá sâu gây lỗi \texttt{StackOverflowError} trên driver. \textbf{Checkpoint} ghi dữ liệu trung gian (intermediate data) xuống đĩa và cắt lineage tại điểm đó. Trong Spark MLlib, tham số \texttt{checkpointInterval} quy định cứ bao nhiêu vòng lặp thì checkpoint một lần; điều này chỉ có tác dụng khi đã gọi \texttt{SparkContext.setCheckpointDir}.
+Mỗi vòng lặp \gls{als} tạo thêm các \gls{rdd} mới phụ thuộc vào vòng trước, nên đồ thị lineage dài ra theo số vòng lặp. Với nhiều vòng lặp, việc tuần tự hóa (serialization) và duyệt đồ thị quá sâu gây lỗi \texttt{StackOverflowError} trên driver. Checkpoint ghi dữ liệu trung gian (intermediate data) xuống đĩa và cắt lineage tại điểm đó. Trong Spark MLlib, tham số \texttt{checkpointInterval} quy định cứ bao nhiêu vòng lặp thì checkpoint một lần; điều này chỉ có tác dụng khi đã gọi \texttt{SparkContext.setCheckpointDir}.
 
 \section{Gợi ý cho người dùng mới: Bayesian Popularity}
 \label{sec:bayes}
-Người dùng mới chưa có vector nhân tố nên \gls{als} không thể gợi ý. Cách dự phòng đơn giản là gợi ý phim được đánh giá cao. Tuy nhiên, xếp theo điểm trung bình thô sẽ đưa lên đầu các phim chỉ có một vài lượt chấm \num{5,0}. \textbf{Điểm có trọng số Bayes} (weighted rating) kéo điểm của phim ít lượt đánh giá về trung bình chung:
+Người dùng mới chưa có vector nhân tố nên \gls{als} không thể gợi ý. Cách dự phòng đơn giản là gợi ý phim được đánh giá cao. Tuy nhiên, xếp theo điểm trung bình thô sẽ đưa lên đầu các phim chỉ có một vài lượt chấm \num{5,0}. Điểm có trọng số Bayes (weighted rating) kéo điểm của phim ít lượt đánh giá về trung bình chung:
 \begin{ctbox}
 \begin{equation}
   WR_i = \frac{v_i}{v_i + m} R_i + \frac{m}{v_i + m} C
@@ -41,19 +41,19 @@ trong đó $v_i$ là số lượt đánh giá của phim $i$, $R_i$ là điểm 
 
 \section{Các độ đo đánh giá chất lượng}
 \label{sec:do_do}
-\textbf{\gls{rmse}} đo sai số dự đoán điểm trên tập kiểm thử (test set) $\mathcal{T}$:
+\gls{rmse} đo sai số dự đoán điểm trên tập kiểm thử (test set) $\mathcal{T}$:
 \begin{equation}
   \mathrm{RMSE} = \sqrt{\frac{1}{|\mathcal{T}|} \sum_{(u,i) \in \mathcal{T}} \left( r_{ui} - \hat{r}_{ui} \right)^2 }
   \label{eq:rmse}
 \end{equation}
 
-\gls{rmse} chỉ đánh giá độ chính xác của điểm, trong khi người dùng chỉ nhìn thấy vài phim đầu danh sách~\cite{cremonesi2010topn}. Vì vậy hệ thống đo thêm hai độ đo xếp hạng (ranking metrics) và đối chiếu với baseline phổ biến không cá nhân hóa~\cite{dacrema2019progress}. Ngoài ra, Krichene và Rendle~\cite{krichene2020sampled} chứng minh rằng việc đánh giá xếp hạng trên tập ứng viên lấy mẫu (sampling) nhỏ có thể làm sai lệch thứ tự thuật toán; do đó, khi đánh giá Precision@K và \gls{ndcg}@K, hệ thống lấy mẫu ở cấp \emph{người dùng} nhưng xếp hạng trên toàn bộ danh mục phim ứng viên (loại phim đã xem trong train). Với mỗi người dùng $u$, gọi $L_u^K$ là danh sách $K$ phim gợi ý (đã loại phim $u$ xem trong tập huấn luyện) và $G_u$ là tập phim ``liên quan'', tức các phim $u$ chấm từ \num{4,0} trở lên trong tập kiểm thử:
+\gls{rmse} chỉ đánh giá độ chính xác của điểm, trong khi người dùng chỉ nhìn thấy vài phim đầu danh sách~\cite{cremonesi2010topn}. Vì vậy hệ thống đo thêm hai độ đo xếp hạng (ranking metrics) và đối chiếu với baseline phổ biến không cá nhân hóa~\cite{dacrema2019progress}. Ngoài ra, Krichene và Rendle~\cite{krichene2020sampled} chứng minh rằng việc đánh giá xếp hạng trên tập ứng viên lấy mẫu (sampling) nhỏ có thể làm sai lệch thứ tự thuật toán; do đó, khi đánh giá Precision@K và \gls{ndcg}@K, hệ thống lấy mẫu ở cấp \emph{người dùng} nhưng xếp hạng trên toàn bộ danh mục phim ứng viên (loại phim đã xem trong train). Ký hiệu @K (đọc là ``tại K'', at K) cho biết độ đo chỉ tính trên $K$ phim đầu của danh sách gợi ý; ví dụ \gls{ndcg}@10 chỉ xét 10 phim đầu. Với mỗi người dùng $u$, gọi $L_u^K$ là danh sách $K$ phim gợi ý (đã loại phim $u$ xem trong tập huấn luyện) và $G_u$ là tập phim ``liên quan'', tức các phim $u$ chấm từ \num{4,0} trở lên trong tập kiểm thử:
 \begin{equation}
-  \mathrm{Precision@K} = \frac{1}{|\mathcal{U}|} \sum_{u \in \mathcal{U}} \frac{|L_u^K \cap G_u|}{K}
+  \mathrm{Precision}@K = \frac{1}{|\mathcal{U}|} \sum_{u \in \mathcal{U}} \frac{|L_u^K \cap G_u|}{K}
   \label{eq:precision}
 \end{equation}
 \begin{equation}
-  \mathrm{NDCG@K} = \frac{1}{|\mathcal{U}|} \sum_{u \in \mathcal{U}} \frac{\mathrm{DCG}_u@K}{\mathrm{IDCG}_u@K},
+  \mathrm{NDCG}@K = \frac{1}{|\mathcal{U}|} \sum_{u \in \mathcal{U}} \frac{\mathrm{DCG}_u@K}{\mathrm{IDCG}_u@K},
   \qquad
   \mathrm{DCG}_u@K = \sum_{j=1}^{K} \frac{\mathbf{1}\left[ L_u^K[j] \in G_u \right]}{\log_2(j+1)}
   \label{eq:ndcg}
@@ -62,11 +62,11 @@ trong đó $\mathrm{IDCG}_u@K$ là DCG của danh sách lý tưởng (mọi phim
 
 \section{Phân cụm KMeans}
 \label{sec:kmeans}
-KMeans chia $N$ điểm thành $k$ cụm bằng cách lặp hai bước: gán mỗi điểm vào tâm gần nhất, rồi cập nhật tâm bằng trung bình các điểm trong cụm, nhằm cực tiểu \gls{wssse}. Số cụm $k$ được chọn bằng phương pháp khuỷu tay (elbow) trên \gls{wssse} và hệ số \textbf{Silhouette}~\cite{rousseeuw1987silhouette}, nằm trong $[-1, 1]$, càng gần \num{1} thì các cụm càng tách biệt. Đề tài áp dụng KMeans lên các vector $\mathbf{v}_i$ của \gls{als} để gom các phim được cùng nhóm người dùng ưa thích.
+KMeans chia $N$ điểm thành $k$ cụm bằng cách lặp hai bước: gán mỗi điểm vào tâm gần nhất, rồi cập nhật tâm bằng trung bình các điểm trong cụm, nhằm cực tiểu \gls{wssse}. Số cụm $k$ được chọn bằng phương pháp khuỷu tay (elbow) trên \gls{wssse} và hệ số Silhouette~\cite{rousseeuw1987silhouette}, nằm trong $[-1, 1]$, càng gần \num{1} thì các cụm càng tách biệt. Đề tài áp dụng KMeans lên các vector $\mathbf{v}_i$ của \gls{als} để gom các phim được cùng nhóm người dùng ưa thích.
 
 \section{Định luật Amdahl, Định luật Gustafson và Chỉ số Karp Flatt}
 \label{sec:amdahl}
-Gọi $T_1$ là thời gian chạy với một nhân và $T_p$ là thời gian với $p$ nhân trên cùng kích thước bài toán (\emph{strong scaling}). \textbf{Hệ số tăng tốc} và \textbf{hiệu suất (efficiency) song song} được định nghĩa:
+Gọi $T_1$ là thời gian chạy với một nhân và $T_p$ là thời gian với $p$ nhân trên cùng kích thước bài toán (\emph{strong scaling}). Hệ số tăng tốc và hiệu suất (efficiency) song song được định nghĩa:
 \begin{equation}
   S_p = \frac{T_1}{T_p}, \qquad E_p = \frac{S_p}{p}
   \label{eq:speedup}
@@ -85,7 +85,7 @@ Ngược lại, theo quan điểm \emph{weak scaling} của Gustafson~\cite{gust
   \label{eq:gustafson}
 \end{equation}
 
-Để chẩn đoán nguyên nhân giảm hiệu suất từ số liệu thực nghiệm với $p > 1$, Karp và Flatt~\cite{karp1990flatt} định nghĩa \textbf{chỉ số phần tuần tự thực nghiệm} $e(p)$:
+Để chẩn đoán nguyên nhân giảm hiệu suất từ số liệu thực nghiệm với $p > 1$, Karp và Flatt~\cite{karp1990flatt} định nghĩa chỉ số phần tuần tự thực nghiệm $e(p)$:
 \begin{ctbox}
 \begin{equation}
   e(p) = \frac{\dfrac{1}{S_p} - \dfrac{1}{p}}{1 - \dfrac{1}{p}}

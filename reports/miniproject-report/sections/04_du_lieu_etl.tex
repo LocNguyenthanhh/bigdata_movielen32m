@@ -14,7 +14,7 @@ Các bước chính của hệ thống được điều phối thông qua \textt
 \centering
 \resizebox{\textwidth}{!}{\input{images/pipeline.tex}}
 \vspace{3mm}
-\caption[Kiến trúc pipeline của hệ thống]{Kiến trúc pipeline của hệ thống. Khối màu cam biểu diễn dữ liệu lưu trữ, khối màu xanh dương biểu diễn các bước xử lý bằng Spark và khối màu xanh lá biểu diễn đầu ra của hệ thống.}
+\caption[Kiến trúc pipeline của hệ thống]{Kiến trúc pipeline của hệ thống. Khối góc vuông biểu diễn dữ liệu lưu trữ, khối bo góc biểu diễn các bước xử lý bằng Spark và khối viền đôi biểu diễn đầu ra của hệ thống.}
 \label{fig:kien_truc}
 \end{figure}
 
@@ -42,9 +42,9 @@ MovieLens 32M gồm bốn tệp chính. \texttt{ratings.csv} lưu các tương t
 \end{tabularx}
 \end{table}
 
-Trong pipeline hiện tại, ETL chuyển đổi trực tiếp hai tệp \texttt{ratings.csv} và \texttt{movies.csv} sang Parquet. Hai tệp \texttt{tags.csv} và \texttt{links.csv} vẫn được giữ trong dữ liệu nguồn để phục vụ tra cứu hoặc mở rộng hệ thống, nhưng chưa phải đầu vào của mô-đun \texttt{src/etl/csv\_to\_parquet.py}.
+Trong pipeline hiện tại, ETL chuyển đổi trực tiếp hai tệp \texttt{ratings.csv} và \texttt{movies.csv} sang Parquet. Hai tệp \texttt{tags.csv} và \texttt{links.csv} vẫn được giữ trong dữ liệu nguồn để phục vụ tra cứu hoặc mở rộng hệ thống, nhưng chưa phải đầu vào của mô đun \texttt{src/etl/csv\_to\_parquet.py}.
 
-Xét riêng ma trận tương tác người dùng--phim, tập dữ liệu có \num{200948} người dùng và \num{87585} phim. Nếu biểu diễn dưới dạng ma trận dày, số ô có thể có là:
+Xét riêng ma trận tương tác người dùng và phim, tập dữ liệu có \num{200948} người dùng và \num{87585} phim. Nếu biểu diễn dưới dạng ma trận dày, số ô có thể có là:
 
 \[
 \num{200948}\times\num{87585}=\num{17600030580}\text{ ô}.
@@ -61,12 +61,12 @@ Trong khi đó, số lượt đánh giá quan sát được là \num{32000204}. 
 \text{Sparsity}=1-\text{Density}\approx \num{99,8182}\%.
 \]
 
-Như vậy, hơn \num{99,8}\% các cặp người dùng--phim không có lượt đánh giá tương ứng. Đây là đặc điểm quan trọng của bài toán gợi ý: dữ liệu tương tác rất thưa và không nên được lưu hoặc xử lý như một ma trận dày. Thay vào đó, hệ thống làm việc trên các tương tác đã quan sát được và sử dụng mô hình phân rã ma trận để học các nhân tố tiềm ẩn.
+Như vậy, hơn \num{99,8}\% các cặp người dùng và phim không có lượt đánh giá tương ứng. Đây là đặc điểm quan trọng của bài toán gợi ý: dữ liệu tương tác rất thưa và không nên được lưu hoặc xử lý như một ma trận dày. Thay vào đó, hệ thống làm việc trên các tương tác đã quan sát được và sử dụng mô hình phân rã ma trận để học các nhân tố tiềm ẩn.
 
 \section{Phân tích khám phá dữ liệu}
 \label{sec:eda}
 
-Trước khi xây dựng ETL, nhóm thực hiện \textbf{phân tích khám phá dữ liệu} (exploratory data analysis -- EDA) trên notebook \texttt{notebooks/01\_eda\_movielens.ipynb}. Mục tiêu của bước này là kiểm tra miền giá trị, quan sát mức độ phân bố tương tác giữa người dùng và phim, đồng thời xem xét yếu tố thời gian trong tập dữ liệu. Các biểu đồ EDA giúp nhóm hiểu đặc điểm của dữ liệu trước khi quyết định cách kiểm tra chất lượng và tổ chức lưu trữ.
+Trước khi xây dựng ETL, nhóm thực hiện phân tích khám phá dữ liệu (exploratory data analysis, EDA) trên notebook \texttt{notebooks/01\_eda\_movielens.ipynb}. Mục tiêu của bước này là kiểm tra miền giá trị, quan sát mức độ phân bố tương tác giữa người dùng và phim, đồng thời xem xét yếu tố thời gian trong tập dữ liệu. Các biểu đồ EDA giúp nhóm hiểu đặc điểm của dữ liệu trước khi quyết định cách kiểm tra chất lượng và tổ chức lưu trữ.
 
 \subsection{Phân bố điểm đánh giá}
 
@@ -82,13 +82,13 @@ Trường \texttt{rating} trong \texttt{ratings.csv} sử dụng thang điểm t
 
 \subsection{Phân bố lượt đánh giá theo người dùng và phim}
 
-Để xem mức độ tập trung của tương tác, nhóm tính số lượt đánh giá của từng người dùng và từng bộ phim. Hai phân bố được quan sát trên thang log--log nhằm thể hiện được cả nhóm có số lượt tương tác lớn và nhóm có số lượt tương tác nhỏ. Kết quả có dạng đuôi dài (long tail): một phần nhỏ người dùng hoặc phim chiếm số lượng tương tác lớn hơn, trong khi phần đông đối tượng có ít lượt đánh giá hơn. Điều này cho thấy tổng số Ratings không phân bố đồng đều giữa các người dùng và các bộ phim.
+Để xem mức độ tập trung của tương tác, nhóm tính số lượt đánh giá của từng người dùng và từng bộ phim. Hai phân bố được quan sát trên thang logarit trên cả hai trục nhằm thể hiện được cả nhóm có số lượt tương tác lớn và nhóm có số lượt tương tác nhỏ. Kết quả có dạng đuôi dài (long tail): một phần nhỏ người dùng hoặc phim chiếm số lượng tương tác lớn hơn, trong khi phần đông đối tượng có ít lượt đánh giá hơn. Điều này cho thấy tổng số Ratings không phân bố đồng đều giữa các người dùng và các bộ phim.
 
 \begin{figure}[H]
 \centering
 \figph{eda_user_rating_count.png}
 \vspace{2mm}
-\caption[Số lượt đánh giá theo người dùng]{Phân bố số lượt đánh giá của từng người dùng trên thang log--log.}
+\caption[Số lượt đánh giá theo người dùng]{Phân bố số lượt đánh giá của từng người dùng trên thang logarit trên cả hai trục.}
 \label{fig:eda_user_activity}
 \end{figure}
 
@@ -96,7 +96,7 @@ Trường \texttt{rating} trong \texttt{ratings.csv} sử dụng thang điểm t
 \centering
 \figph{eda_movie_rating_count.png}
 \vspace{2mm}
-\caption[Số lượt đánh giá theo phim]{Phân bố số lượt đánh giá của từng bộ phim trên thang log--log.}
+\caption[Số lượt đánh giá theo phim]{Phân bố số lượt đánh giá của từng bộ phim trên thang logarit trên cả hai trục.}
 \label{fig:eda_movie_popularity}
 \end{figure}
 
@@ -116,7 +116,7 @@ Việc đặt hai chuỗi thống kê cạnh nhau giúp quan sát sự thay đ�
 \label{fig:eda_decade_trend}
 \end{figure}
 
-Ngoài các biểu đồ trên, độ thưa của ma trận người dùng--phim được tính từ số người dùng, số phim và tổng số lượt đánh giá tại Mục~\ref{sec:dataset}. Độ thưa cao là đặc điểm cấu trúc của dữ liệu tương tác, không có nghĩa các ô chưa được đánh giá là dữ liệu lỗi cần được tự động điền điểm. Trong bài toán lọc cộng tác, mô hình học từ những tương tác đã quan sát được.
+Ngoài các biểu đồ trên, độ thưa của ma trận người dùng và phim được tính từ số người dùng, số phim và tổng số lượt đánh giá tại Mục~\ref{sec:dataset}. Độ thưa cao là đặc điểm cấu trúc của dữ liệu tương tác, không có nghĩa các ô chưa được đánh giá là dữ liệu lỗi cần được tự động điền điểm. Trong bài toán lọc cộng tác, mô hình học từ những tương tác đã quan sát được.
 
 \section{Xử lý dữ liệu bằng PySpark DataFrame}
 \label{sec:spark_dataframe}
@@ -134,23 +134,23 @@ Spark chia dữ liệu thành nhiều phân vùng (partition) để các tác v�
 
 Trong ETL của đề tài, bước khử trùng lặp Ratings sử dụng cửa sổ (window) phân hoạch theo cặp \texttt{(user\_id, movie\_id)} và sắp xếp theo \texttt{event\_ts} giảm dần. Để các bản ghi cùng khóa được xử lý đúng nhóm, Spark cần tổ chức lại dữ liệu theo khóa của cửa sổ; đây là một bước có thể phát sinh shuffle. Sau khi hoàn tất làm sạch và khử trùng lặp, Ratings được phân phối lại thành \num{32} phân vùng xử lý trước khi ghi. Việc phân phối lại này nhằm tạo các phần dữ liệu cho quá trình ghi song song, trong khi \texttt{partitionBy("event\_year")} quyết định cách tổ chức thư mục đầu ra theo năm.
 
-Dự án bật cơ chế tối ưu truy vấn thích ứng (Adaptive Query Execution -- \gls{aqe}) thông qua cấu hình \texttt{spark.sql.adaptive.enabled = true}. AQE cho phép Spark điều chỉnh một số quyết định thực thi dựa trên thống kê thu được khi các giai đoạn trước đã chạy, ví dụ gộp các phân vùng shuffle nhỏ hoặc xử lý một số trường hợp lệch dữ liệu. Việc bật AQE giúp Spark có khả năng thích nghi với kích thước dữ liệu thực tế hơn so với chỉ dựa trên kế hoạch ban đầu. Tuy nhiên, trong lần chạy ETL được báo cáo, nhóm chưa thực hiện benchmark tách riêng để kết luận AQE đã giảm thời gian bao nhiêu.
+Dự án bật cơ chế tối ưu truy vấn thích ứng (Adaptive Query Execution, \gls{aqe}) thông qua cấu hình \texttt{spark.sql.adaptive.enabled = true}. AQE cho phép Spark điều chỉnh một số quyết định thực thi dựa trên thống kê thu được khi các giai đoạn trước đã chạy, ví dụ gộp các phân vùng shuffle nhỏ hoặc xử lý một số trường hợp lệch dữ liệu. Việc bật AQE giúp Spark có khả năng thích nghi với kích thước dữ liệu thực tế hơn so với chỉ dựa trên kế hoạch ban đầu. Tuy nhiên, trong lần chạy ETL được báo cáo, nhóm chưa thực hiện benchmark tách riêng để kết luận AQE đã giảm thời gian bao nhiêu.
 
 \section{Khởi tạo SparkSession và Checkpoint}
 \label{sec:spark_session}
 
-Mô-đun \texttt{src/common/spark\_session.py} cung cấp hàm \texttt{get\_spark\_session()} để tạo SparkSession dùng chung cho các thành phần của pipeline. Hàm đọc các tham số trong mục \texttt{spark} của cấu hình môi trường, bao gồm \texttt{master}, bộ nhớ driver và executor, số phân vùng shuffle, serializer và trạng thái AQE. Cách tổ chức này cho phép thay đổi cấu hình theo môi trường mà không phải chỉnh sửa từng mô-đun.
+Mô đun \texttt{src/common/spark\_session.py} cung cấp hàm \texttt{get\_spark\_session()} để tạo SparkSession dùng chung cho các thành phần của pipeline. Hàm đọc các tham số trong mục \texttt{spark} của cấu hình môi trường, bao gồm \texttt{master}, bộ nhớ driver và executor, số phân vùng shuffle, serializer và trạng thái AQE. Cách tổ chức này cho phép thay đổi cấu hình theo môi trường mà không phải chỉnh sửa từng mô đun.
 
-Một số cấu hình quan trọng gồm \texttt{spark.serializer = org.apache.spark.serializer.KryoSerializer}, \texttt{spark.sql.adaptive.enabled = true} và múi giờ phiên làm việc UTC. KryoSerializer được sử dụng để giảm chi phí tuần tự hóa đối tượng trong các thao tác trao đổi dữ liệu. Số phân vùng shuffle được đọc từ cấu hình môi trường; trong cấu hình mặc định của mô-đun dùng chung là \num{16}, nhưng có thể thay đổi theo môi trường hoặc mục đích benchmark. Tham số \texttt{master} mặc định là \texttt{local[*]} và có thể được ghi đè, chẳng hạn bằng \texttt{local[1]} hoặc \texttt{local[4]}.
+Một số cấu hình quan trọng gồm \texttt{spark.serializer} $=$ \texttt{org.\allowbreak apache.\allowbreak spark.\allowbreak serializer.\allowbreak KryoSerializer}, \texttt{spark.sql.adaptive.enabled} $=$ \texttt{true} và múi giờ phiên làm việc UTC. KryoSerializer được sử dụng để giảm chi phí tuần tự hóa đối tượng trong các thao tác trao đổi dữ liệu. Số phân vùng shuffle được đọc từ cấu hình môi trường; trong cấu hình mặc định của mô đun dùng chung là \num{16}, nhưng có thể thay đổi theo môi trường hoặc mục đích benchmark. Tham số \texttt{master} mặc định là \texttt{local[*]} và có thể được ghi đè, chẳng hạn bằng \texttt{local[1]} hoặc \texttt{local[4]}.
 
-Đối với ALS, mô-đun SparkSession thiết lập thư mục checkpoint tại \texttt{data/checkpoints/} thông qua \texttt{sparkContext.setCheckpointDir()}. Checkpoint lưu trạng thái dữ liệu trung gian tại một điểm xác định và giúp cắt bớt đồ thị phụ thuộc (lineage). Điều này hữu ích với thuật toán lặp như ALS, vì các phép tính có thể tạo ra chuỗi phụ thuộc dài qua nhiều vòng lặp. Cần phân biệt checkpoint với cơ chế lưu tạm DataFrame: checkpoint nhằm rút ngắn lineage, còn \texttt{persist(StorageLevel.DISK\_ONLY)} trong ETL được dùng để lưu dữ liệu Ratings đã biến đổi xuống đĩa cục bộ, tránh giữ toàn bộ hơn \num{32} triệu dòng trong bộ nhớ JVM.
+Đối với ALS, mô đun SparkSession thiết lập thư mục checkpoint tại \texttt{data/checkpoints/} thông qua \texttt{sparkContext.setCheckpointDir()}. Checkpoint lưu trạng thái dữ liệu trung gian tại một điểm xác định và giúp cắt bớt đồ thị phụ thuộc (lineage). Điều này hữu ích với thuật toán lặp như ALS, vì các phép tính có thể tạo ra chuỗi phụ thuộc dài qua nhiều vòng lặp. Cần phân biệt checkpoint với cơ chế lưu tạm DataFrame: checkpoint nhằm rút ngắn lineage, còn \texttt{persist(StorageLevel.DISK\_ONLY)} trong ETL được dùng để lưu dữ liệu Ratings đã biến đổi xuống đĩa cục bộ, tránh giữ toàn bộ hơn \num{32} triệu dòng trong bộ nhớ JVM.
 
 Riêng lần chạy ETL được dùng để ghi nhận kết quả trong báo cáo, log thực nghiệm cho biết Spark chạy ở chế độ \texttt{local[4]}, driver memory \texttt{5g}, \texttt{spark.sql.shuffle.partitions = 64} và default parallelism bằng \num{8}; AQE được bật và múi giờ được đặt là UTC. Đây là cấu hình local trên một máy phát triển, không phải thử nghiệm trên cụm nhiều nút. Vì vậy, thời gian ETL ở Mục~\ref{sec:etl_result} chỉ phản ánh lần chạy local này, không được diễn giải như kết quả benchmark phân tán nhiều máy.
 
 \section{Pipeline ETL: CSV sang Parquet}
 \label{sec:etl}
 
-Quy trình trích xuất, biến đổi và nạp dữ liệu (extract, transform, load -- ETL) gồm hai mô-đun. Mô-đun \texttt{src/etl/download\_data.py} tải tệp \texttt{ml-32m.zip} từ GroupLens và giải nén dữ liệu vào thư mục \texttt{data/raw/}. Mô-đun \texttt{src/etl/csv\_to\_parquet.py} đọc hai tệp Ratings và Movies, kiểm tra chất lượng, chuẩn hóa trường dữ liệu rồi ghi kết quả vào \texttt{data/lake/}.
+Quy trình trích xuất, biến đổi và nạp dữ liệu (extract, transform, load, ETL) gồm hai mô đun. Mô đun \texttt{src/etl/download\_data.py} tải tệp \texttt{ml-32m.zip} từ GroupLens và giải nén dữ liệu vào thư mục \texttt{data/raw/}. Mô đun \texttt{src/etl/csv\_to\_parquet.py} đọc hai tệp Ratings và Movies, kiểm tra chất lượng, chuẩn hóa trường dữ liệu rồi ghi kết quả vào \texttt{data/lake/}.
 
 \subsection{Khai báo schema tường minh và đọc dữ liệu}
 
@@ -160,7 +160,7 @@ Sau khi đọc, các cột định danh được đổi sang dạng \texttt{snak
 
 \subsection{Làm sạch và biến đổi Ratings}
 
-Với Ratings, ETL loại bỏ các dòng có giá trị null ở những trường cần thiết, sau đó giữ các bản ghi có \texttt{rating} trong khoảng từ \num{0,5} đến \num{5,0} và \texttt{event\_ts} lớn hơn \num{0}. Tiếp theo, dữ liệu được phân nhóm theo cặp \texttt{(user\_id, movie\_id)} bằng cửa sổ (window) và sắp xếp giảm dần theo \texttt{event\_ts}. Nếu một cặp người dùng--phim có nhiều bản ghi, ETL giữ lại bản ghi có timestamp mới nhất.
+Với Ratings, ETL loại bỏ các dòng có giá trị null ở những trường cần thiết, sau đó giữ các bản ghi có \texttt{rating} trong khoảng từ \num{0,5} đến \num{5,0} và \texttt{event\_ts} lớn hơn \num{0}. Tiếp theo, dữ liệu được phân nhóm theo cặp \texttt{(user\_id, movie\_id)} bằng cửa sổ (window) và sắp xếp giảm dần theo \texttt{event\_ts}. Nếu một cặp người dùng và phim có nhiều bản ghi, ETL giữ lại bản ghi có timestamp mới nhất.
 
 Từ Unix timestamp, ETL tạo trường \texttt{event\_year} bằng phép chuyển đổi thời gian sang năm theo múi giờ UTC. Bảng Ratings đầu ra gồm \texttt{user\_id}, \texttt{movie\_id}, \texttt{rating}, \texttt{event\_ts} và \texttt{event\_year}. Việc giữ cả thời điểm gốc đã chuẩn hóa và trường năm giúp các bước sau có thể truy vấn theo thời gian chi tiết hoặc lọc theo năm.
 
@@ -201,11 +201,11 @@ ratings_df = (
 
 CSV lưu dữ liệu dưới dạng văn bản, mỗi dòng tương ứng một bản ghi và các trường được phân tách bằng dấu phân cách. Cách lưu này thuận tiện cho việc trao đổi và kiểm tra bằng công cụ văn bản, nhưng khi truy vấn dữ liệu lớn, hệ thống thường phải đọc và phân tích cú pháp các dòng để lấy những trường cần thiết. Apache Parquet là định dạng lưu trữ dạng cột (columnar storage), tổ chức dữ liệu theo từng cột trong các nhóm hàng (row group). Nhờ đó, khi một tác vụ chỉ sử dụng một số trường, bộ đọc có thể chỉ nạp các cột cần thiết thay vì xử lý toàn bộ các trường của mỗi dòng~\cite{parquet}.
 
-Parquet hỗ trợ nhiều cơ chế encoding trước khi nén. Trong đó, mã hóa theo độ dài chuỗi lặp (run-length encoding -- RLE) có thể biểu diễn hiệu quả những giá trị hoặc mã chỉ mục lặp lại liên tiếp; cơ chế kết hợp RLE và bit-packing cũng được sử dụng trong một số cấu trúc mã hóa của định dạng. Hiệu quả của từng kiểu encoding phụ thuộc vào đặc điểm và kiểu dữ liệu của cột. Vì vậy, không nên hiểu rằng mọi cột trong mọi tệp Parquet đều được mã hóa RLE.
+Parquet hỗ trợ nhiều cơ chế encoding trước khi nén. Trong đó, mã hóa theo độ dài chuỗi lặp (run-length encoding, RLE) có thể biểu diễn hiệu quả những giá trị hoặc mã chỉ mục lặp lại liên tiếp; cơ chế kết hợp RLE và bit-packing cũng được sử dụng trong một số cấu trúc mã hóa của định dạng. Hiệu quả của từng kiểu encoding phụ thuộc vào đặc điểm và kiểu dữ liệu của cột. Vì vậy, không nên hiểu rằng mọi cột trong mọi tệp Parquet đều được mã hóa RLE.
 
 Sau bước tổ chức và encoding, Parquet có thể sử dụng codec nén ở cấp khối dữ liệu. Trong ETL của đề tài, codec được cấu hình là \texttt{snappy}. Snappy ưu tiên tốc độ nén và giải nén, phù hợp với các tác vụ thường xuyên đọc dữ liệu để phân tích hoặc huấn luyện. RLE và Snappy là hai lớp kỹ thuật khác nhau: RLE là một phương thức encoding áp dụng khi mẫu dữ liệu phù hợp, còn Snappy là codec nén được lựa chọn trong cấu hình ghi Parquet.
 
-Ngoài việc giảm dung lượng, Parquet phối hợp với Spark SQL để hỗ trợ các cơ chế tối ưu đọc dữ liệu. Với \textbf{đẩy điều kiện lọc xuống tầng đọc} (predicate pushdown), điều kiện lọc có thể được chuyển xuống bộ đọc dữ liệu để loại bỏ những nhóm dữ liệu không thỏa điều kiện dựa trên metadata và thống kê có sẵn. Với \textbf{loại bỏ phân vùng} (partition pruning), nếu truy vấn lọc theo trường phân vùng như \texttt{event\_year}, Spark có thể bỏ qua những thư mục năm không liên quan. Ví dụ, truy vấn chỉ lấy Ratings của một năm có thể đọc thư mục \texttt{event\_year=YYYY} tương ứng thay vì quét tất cả các thư mục năm.
+Ngoài việc giảm dung lượng, Parquet phối hợp với Spark SQL để hỗ trợ các cơ chế tối ưu đọc dữ liệu. Với đẩy điều kiện lọc xuống tầng đọc (predicate pushdown), điều kiện lọc có thể được chuyển xuống bộ đọc dữ liệu để loại bỏ những nhóm dữ liệu không thỏa điều kiện dựa trên metadata và thống kê có sẵn. Với loại bỏ phân vùng (partition pruning), nếu truy vấn lọc theo trường phân vùng như \texttt{event\_year}, Spark có thể bỏ qua những thư mục năm không liên quan. Ví dụ, truy vấn chỉ lấy Ratings của một năm có thể đọc thư mục \texttt{event\_year=YYYY} tương ứng thay vì quét tất cả các thư mục năm.
 
 Trong implementation hiện tại, ETL đã tạo cấu trúc phân vùng theo \texttt{event\_year}, do đó dữ liệu sẵn sàng để các truy vấn lọc theo năm tận dụng partition pruning. Tuy nhiên, lần chạy ETL được báo cáo tập trung đo dung lượng và thời gian ghi; nhóm chưa thực hiện benchmark riêng để định lượng mức giảm thời gian đọc do predicate pushdown hoặc partition pruning. Các cơ chế này được trình bày như khả năng tối ưu mà định dạng và cấu trúc lưu trữ hỗ trợ, không phải một kết quả tăng tốc đã được đo trong lần thực nghiệm ETL này.
 
