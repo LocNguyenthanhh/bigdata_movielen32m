@@ -70,14 +70,21 @@ ratings_df.write.mode("overwrite").partitionBy("year") \
           .option("compression", "snappy").parquet("data/lake/ratings")
 \end{verbatim}
   \end{block}
-  \todo{Dung lượng Parquet so với CSV và thời gian ETL ở prod.}
+  \smallskip
+  {\footnotesize \textbf{Kết quả \texttt{prod} (32M)}: \SI{840,49}{MB} CSV $\rightarrow$ \SI{333,47}{MB} Parquet (nén \num{2,52}$\times$, \num{29} phân hoạch \texttt{event\_year}), hoàn tất \SI{123,68}{\second} (máy chạy ETL) / \SI{178,98}{\second} (máy đo HPC).}
   \note{0:30. Vì sao Parquet: đọc theo cột, nén, bỏ qua phân hoạch không cần.}
 \end{frame}
 
 \begin{frame}{Phân tích khám phá dữ liệu}
-  \centering
-  \figph{eda_rating_distribution.png}
+  \begin{columns}[c]
+    \column{0.48\textwidth}
+    \centering
+    \figph[\textwidth]{eda_rating_distribution.png}
+    \column{0.48\textwidth}
+    \centering
+    \figph[\textwidth]{eda_movie_rating_count.png}
+  \end{columns}
   \par\smallskip
-  \todo{1 đến 2 hình từ notebooks/01\_eda\_movielens.ipynb: phân bố rating, long tail (log log).}
+  {\footnotesize \textbf{Nhận xét}: Điểm đánh giá tập trung ở mức 3--4; phân bố lượt chấm theo phim lệch đuôi dài rất mạnh (đa số phim ít tương tác), là cơ sở cho bộ lọc ứng viên và Cold-start.}
   \note{0:30. Đọc hình: rating lệch về 3 đến 4 điểm; đuôi dài giải thích vì sao cần cold start.}
 \end{frame}
