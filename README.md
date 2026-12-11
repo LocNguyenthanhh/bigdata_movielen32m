@@ -233,9 +233,9 @@ streamlit run src/demo/app_demo.py
 | :--- | :--- |
 | Báo cáo mini-project | [`reports/miniproject-report/`](reports/miniproject-report/) (build `main.pdf` bằng `make`) |
 | Slide mini-project | [`reports/miniproject-slides/`](reports/miniproject-slides/) |
-| Video trình bày mini-project | _(dán link sau khi quay)_ |
+| Video trình bày mini-project | [Google Drive](https://drive.google.com/file/d/1rjolVXQIHgG-K5Mzyyty5CNyrYV0OvVl/view?usp=drive_link) |
 | Slide seminar *(khác slide mini-project)* | [`reports/seminar-slides/`](reports/seminar-slides/) |
-| Video trình bày seminar *(khác video mini-project)* | _(dán link sau khi quay)_ |
+| Video trình bày seminar *(khác video mini-project)* | [Google Drive](https://drive.google.com/file/d/1mIbguTXmGDtRaQgYKbLAQX5YCYa9rCeY/view?usp=drive_link) |
 
 * **Slide mini-project** báo cáo việc nhóm đã làm: pipeline, cài đặt, kết quả thực nghiệm trên MovieLens 32M, demo.
 * **Slide seminar** có chủ đề **khác các bài giảng** và lấy từ mini project: *ALS phân tán trên Apache Spark: thuật toán, tầng dữ liệu và đánh giá hiệu năng*. Seminar không có nội dung trùng bài giảng; gồm DataFrame, Catalyst, AQE, shuffle, Parquet, checkpoint, ALS WR, ALS theo khối trong Spark MLlib, ALS cho phản hồi ngầm, NDCG, Amdahl, Gustafson, Karp Flatt và giao thức đo tái lập. Chi tiết trong [`reports/seminar-slides/README.md`](reports/seminar-slides/README.md).
